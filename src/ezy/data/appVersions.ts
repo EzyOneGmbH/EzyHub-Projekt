@@ -303,8 +303,13 @@ export const APP_VERSIONS: Record<string, AppVersionInfo> = {
   },
   // EzyAI (KI-Sichtbarkeit)
   geo: {
-    version: "1.40.2",
+    version: "1.40.3",
     changelog: [
+      {
+        version: "1.40.3",
+        date: "2026-12-03",
+        note: "Conversions-Karte: Der Hinweis «Letzte KI-Conversion …» bei Zeiträumen ohne KI-Conversion entfällt",
+      },
       {
         version: "1.40.2",
         date: "2026-11-23",
