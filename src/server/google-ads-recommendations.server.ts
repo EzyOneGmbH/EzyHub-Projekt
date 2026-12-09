@@ -438,7 +438,7 @@ export async function computeRecommendationOutcomes(
         before_value: v.before,
         after_value: v.after,
         delta_pct: v.deltaPct,
-        metrics: { before, after } as unknown as Json,
+        metrics: { before, after } as unknown as NonNullable<Json>,
         verdict: v.verdict,
         reason: v.reason,
       });
