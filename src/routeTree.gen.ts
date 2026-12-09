@@ -190,6 +190,7 @@ import { Route as ApiLiveCanonryOverviewRouteImport } from './routes/api/live.ca
 import { Route as ApiV1SeoRankingChangesRouteImport } from './routes/api/v1.seo.ranking-changes'
 import { Route as EzyrankBlogArtikelIdRouteImport } from './routes/ezyrank_.blog.artikel.$id'
 import { Route as EzyrankBlogEinrichtungStepRouteImport } from './routes/ezyrank_.blog.einrichtung.$step'
+import { Route as ApiBlogArticlesIdAnpassenRouteImport } from './routes/api/blog.articles.$id.anpassen'
 import { Route as ApiBlogArticlesIdApproveRouteImport } from './routes/api/blog.articles.$id.approve'
 import { Route as ApiBlogArticlesIdIndexierungRouteImport } from './routes/api/blog.articles.$id.indexierung'
 import { Route as ApiBlogArticlesIdRewriteRouteImport } from './routes/api/blog.articles.$id.rewrite'
@@ -1156,6 +1157,12 @@ const EzyrankBlogEinrichtungStepRoute =
     path: '/ezyrank/blog/einrichtung/$step',
     getParentRoute: () => rootRouteImport,
   } as any)
+const ApiBlogArticlesIdAnpassenRoute =
+  ApiBlogArticlesIdAnpassenRouteImport.update({
+    id: '/anpassen',
+    path: '/anpassen',
+    getParentRoute: () => ApiBlogArticlesIdRoute,
+  } as any)
 const ApiBlogArticlesIdApproveRoute =
   ApiBlogArticlesIdApproveRouteImport.update({
     id: '/approve',
@@ -1528,6 +1535,7 @@ export interface FileRoutesByFullPath {
   '/api/v1/seo/ranking-changes': typeof ApiV1SeoRankingChangesRoute
   '/ezyrank/blog/artikel/$id': typeof EzyrankBlogArtikelIdRoute
   '/ezyrank/blog/einrichtung/$step': typeof EzyrankBlogEinrichtungStepRoute
+  '/api/blog/articles/$id/anpassen': typeof ApiBlogArticlesIdAnpassenRoute
   '/api/blog/articles/$id/approve': typeof ApiBlogArticlesIdApproveRoute
   '/api/blog/articles/$id/indexierung': typeof ApiBlogArticlesIdIndexierungRoute
   '/api/blog/articles/$id/rewrite': typeof ApiBlogArticlesIdRewriteRoute
@@ -1744,6 +1752,7 @@ export interface FileRoutesByTo {
   '/api/v1/seo/ranking-changes': typeof ApiV1SeoRankingChangesRoute
   '/ezyrank/blog/artikel/$id': typeof EzyrankBlogArtikelIdRoute
   '/ezyrank/blog/einrichtung/$step': typeof EzyrankBlogEinrichtungStepRoute
+  '/api/blog/articles/$id/anpassen': typeof ApiBlogArticlesIdAnpassenRoute
   '/api/blog/articles/$id/approve': typeof ApiBlogArticlesIdApproveRoute
   '/api/blog/articles/$id/indexierung': typeof ApiBlogArticlesIdIndexierungRoute
   '/api/blog/articles/$id/rewrite': typeof ApiBlogArticlesIdRewriteRoute
@@ -1961,6 +1970,7 @@ export interface FileRoutesById {
   '/api/v1/seo/ranking-changes': typeof ApiV1SeoRankingChangesRoute
   '/ezyrank_/blog/artikel/$id': typeof EzyrankBlogArtikelIdRoute
   '/ezyrank_/blog/einrichtung/$step': typeof EzyrankBlogEinrichtungStepRoute
+  '/api/blog/articles/$id/anpassen': typeof ApiBlogArticlesIdAnpassenRoute
   '/api/blog/articles/$id/approve': typeof ApiBlogArticlesIdApproveRoute
   '/api/blog/articles/$id/indexierung': typeof ApiBlogArticlesIdIndexierungRoute
   '/api/blog/articles/$id/rewrite': typeof ApiBlogArticlesIdRewriteRoute
@@ -2179,6 +2189,7 @@ export interface FileRouteTypes {
     | '/api/v1/seo/ranking-changes'
     | '/ezyrank/blog/artikel/$id'
     | '/ezyrank/blog/einrichtung/$step'
+    | '/api/blog/articles/$id/anpassen'
     | '/api/blog/articles/$id/approve'
     | '/api/blog/articles/$id/indexierung'
     | '/api/blog/articles/$id/rewrite'
@@ -2395,6 +2406,7 @@ export interface FileRouteTypes {
     | '/api/v1/seo/ranking-changes'
     | '/ezyrank/blog/artikel/$id'
     | '/ezyrank/blog/einrichtung/$step'
+    | '/api/blog/articles/$id/anpassen'
     | '/api/blog/articles/$id/approve'
     | '/api/blog/articles/$id/indexierung'
     | '/api/blog/articles/$id/rewrite'
@@ -2611,6 +2623,7 @@ export interface FileRouteTypes {
     | '/api/v1/seo/ranking-changes'
     | '/ezyrank_/blog/artikel/$id'
     | '/ezyrank_/blog/einrichtung/$step'
+    | '/api/blog/articles/$id/anpassen'
     | '/api/blog/articles/$id/approve'
     | '/api/blog/articles/$id/indexierung'
     | '/api/blog/articles/$id/rewrite'
@@ -4094,6 +4107,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof EzyrankBlogEinrichtungStepRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/blog/articles/$id/anpassen': {
+      id: '/api/blog/articles/$id/anpassen'
+      path: '/anpassen'
+      fullPath: '/api/blog/articles/$id/anpassen'
+      preLoaderRoute: typeof ApiBlogArticlesIdAnpassenRouteImport
+      parentRoute: typeof ApiBlogArticlesIdRoute
+    }
     '/api/blog/articles/$id/approve': {
       id: '/api/blog/articles/$id/approve'
       path: '/approve'
@@ -4513,6 +4533,7 @@ const ApiV1ProjectsRouteWithChildren = ApiV1ProjectsRoute._addFileChildren(
 )
 
 interface ApiBlogArticlesIdRouteChildren {
+  ApiBlogArticlesIdAnpassenRoute: typeof ApiBlogArticlesIdAnpassenRoute
   ApiBlogArticlesIdApproveRoute: typeof ApiBlogArticlesIdApproveRoute
   ApiBlogArticlesIdIndexierungRoute: typeof ApiBlogArticlesIdIndexierungRoute
   ApiBlogArticlesIdRewriteRoute: typeof ApiBlogArticlesIdRewriteRoute
@@ -4520,6 +4541,7 @@ interface ApiBlogArticlesIdRouteChildren {
 }
 
 const ApiBlogArticlesIdRouteChildren: ApiBlogArticlesIdRouteChildren = {
+  ApiBlogArticlesIdAnpassenRoute: ApiBlogArticlesIdAnpassenRoute,
   ApiBlogArticlesIdApproveRoute: ApiBlogArticlesIdApproveRoute,
   ApiBlogArticlesIdIndexierungRoute: ApiBlogArticlesIdIndexierungRoute,
   ApiBlogArticlesIdRewriteRoute: ApiBlogArticlesIdRewriteRoute,

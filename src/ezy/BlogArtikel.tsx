@@ -330,6 +330,8 @@ export default function BlogArtikel({ id }: { id: string }) {
   const [regel, setRegel] = useState("");
   const [auswahl, setAuswahl] = useState("");
   const [exportOffen, setExportOffen] = useState(false);
+  const [wuensche, setWuensche] = useState("");
+  const [anpassung, setAnpassung] = useState<any>(null);
   const textRef = useRef<HTMLDivElement>(null);
   const editorRef = useRef<HTMLDivElement>(null);
   const bereich = useRef<Range | null>(null);
@@ -514,6 +516,53 @@ export default function BlogArtikel({ id }: { id: string }) {
     setMeldung({
       ton: "ok",
       text: "Der Artikel wird neu geschrieben. Das dauert ein paar Minuten.",
+    });
+  };
+
+  // Korrekturwünsche (meist die Rückmeldung des Kunden) von der KI einarbeiten
+  // lassen. Die KI kann länger brauchen als eine Anfrage: Solange der Server
+  // «laeuft» meldet, fragt der Browser mit derselben Eingabe nach.
+  const passeAn = async () => {
+    const hinweise = wuensche.trim();
+    if (hinweise.length < 10) return;
+    setBusy("anpassen");
+    setMeldung(null);
+    setFrage(null);
+    setAnpassung(null);
+    let j: any = null;
+    let fehler: string | null = null;
+    for (let i = 0; i < 150; i++) {
+      const r = await api(`/api/blog/articles/${id}/anpassen`, "POST", { hinweise });
+      if (!r.ok || !r.json?.ok) {
+        fehler = r.json?.error || FEHLER;
+        break;
+      }
+      if (!r.json.laeuft) {
+        j = r.json;
+        break;
+      }
+      await new Promise((f) => window.setTimeout(f, 4000));
+    }
+    setBusy(null);
+    if (!j) {
+      setMeldung({
+        ton: "fehler",
+        text: fehler || "Die KI braucht ungewöhnlich lange. Bitte später nochmals versuchen.",
+      });
+      return;
+    }
+    await lade();
+    setAnpassung(j);
+    const geaendert = (j.geaendert ?? []).length > 0;
+    if (geaendert && !(j.nicht ?? []).length) setWuensche("");
+    const nachWp = !a.nur_hub && !!a.wp_post_id;
+    setMeldung({
+      ton: geaendert ? "ok" : "info",
+      text: !geaendert
+        ? "Es wurde nichts geändert."
+        : nachWp
+          ? "Anpassungen eingearbeitet und gespeichert. Sende die Änderungen jetzt an WordPress."
+          : "Anpassungen eingearbeitet und gespeichert.",
     });
   };
 
@@ -1106,6 +1155,75 @@ export default function BlogArtikel({ id }: { id: string }) {
                 </Knopf>
               ))}
           </Block>
+
+          {agentur && textEditierbar && !bearbeiten && (
+            <Block titel="Anpassungen mit KI">
+              <div style={klein}>
+                Korrekturwünsche einfügen, zum Beispiel die Rückmeldung des Kunden. Die KI ändert
+                nur die betroffenen Stellen und speichert eine neue Version.
+              </div>
+              <Feld label="Anpassungen" id="ezr-wuensche">
+                <textarea
+                  id="ezr-wuensche"
+                  style={{ ...eingabe, minHeight: 140, resize: "vertical" }}
+                  value={wuensche}
+                  maxLength={8000}
+                  disabled={busy !== null}
+                  placeholder="Zum Beispiel: «2025/2026» durch «2027» ersetzen. Das Parkhaus Rathaus (200 m) erwähnen."
+                  onChange={(e) => setWuensche(e.target.value)}
+                />
+              </Feld>
+              <Knopf
+                art="sekundaer"
+                onClick={() => void passeAn()}
+                disabled={busy !== null || wuensche.trim().length < 10}
+              >
+                {busy === "anpassen" ? "KI arbeitet… (1 bis 3 Minuten)" : "Anpassungen einarbeiten"}
+              </Knopf>
+              {anpassung && (
+                <div
+                  style={{
+                    display: "flex",
+                    flexDirection: "column",
+                    gap: 8,
+                    overflowWrap: "anywhere",
+                  }}
+                >
+                  <div style={{ fontSize: 14, fontWeight: 700 }}>
+                    {anpassung.stellen === 1
+                      ? "1 Textstelle geändert"
+                      : `${anpassung.stellen ?? 0} Textstellen geändert`}
+                    {(anpassung.geaendert ?? []).some((k: string) => k !== "content_html")
+                      ? ", Titel oder SEO-Felder angepasst"
+                      : ""}
+                    .
+                  </div>
+                  {(anpassung.nicht ?? []).length > 0 && (
+                    <Hinweis ton="fehler">
+                      Nicht eingearbeitet (bitte von Hand über «Text und SEO bearbeiten»):
+                      <ul style={{ margin: "6px 0 0", paddingLeft: 18 }}>
+                        {anpassung.nicht.map((n: any, i: number) => (
+                          <li key={i}>
+                            {String(n.neu || "").replace(/<[^>]+>/g, "")} ({n.grund})
+                          </li>
+                        ))}
+                      </ul>
+                    </Hinweis>
+                  )}
+                  {(anpassung.offen ?? []).length > 0 && (
+                    <Hinweis ton="info">
+                      Offen oder noch zu prüfen:
+                      <ul style={{ margin: "6px 0 0", paddingLeft: 18 }}>
+                        {anpassung.offen.map((o: string, i: number) => (
+                          <li key={i}>{o}</li>
+                        ))}
+                      </ul>
+                    </Hinweis>
+                  )}
+                </div>
+              )}
+            </Block>
+          )}
 
           {html && !bearbeiten && (
             <Block titel="Export">
