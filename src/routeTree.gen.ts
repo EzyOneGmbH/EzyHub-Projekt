@@ -193,6 +193,7 @@ import { Route as EzyrankBlogEinrichtungStepRouteImport } from './routes/ezyrank
 import { Route as ApiBlogArticlesIdAnpassenRouteImport } from './routes/api/blog.articles.$id.anpassen'
 import { Route as ApiBlogArticlesIdApproveRouteImport } from './routes/api/blog.articles.$id.approve'
 import { Route as ApiBlogArticlesIdIndexierungRouteImport } from './routes/api/blog.articles.$id.indexierung'
+import { Route as ApiBlogArticlesIdLinksRouteImport } from './routes/api/blog.articles.$id.links'
 import { Route as ApiBlogArticlesIdRewriteRouteImport } from './routes/api/blog.articles.$id.rewrite'
 import { Route as ApiBlogArticlesIdSyncWpRouteImport } from './routes/api/blog.articles.$id.sync-wp'
 import { Route as ApiBlogClaimsIdResolveRouteImport } from './routes/api/blog.claims.$id.resolve'
@@ -1175,6 +1176,12 @@ const ApiBlogArticlesIdIndexierungRoute =
     path: '/indexierung',
     getParentRoute: () => ApiBlogArticlesIdRoute,
   } as any)
+const ApiBlogArticlesIdLinksRoute =
+  ApiBlogArticlesIdLinksRouteImport.update({
+    id: '/links',
+    path: '/links',
+    getParentRoute: () => ApiBlogArticlesIdRoute,
+  } as any)
 const ApiBlogArticlesIdRewriteRoute =
   ApiBlogArticlesIdRewriteRouteImport.update({
     id: '/rewrite',
@@ -1538,6 +1545,7 @@ export interface FileRoutesByFullPath {
   '/api/blog/articles/$id/anpassen': typeof ApiBlogArticlesIdAnpassenRoute
   '/api/blog/articles/$id/approve': typeof ApiBlogArticlesIdApproveRoute
   '/api/blog/articles/$id/indexierung': typeof ApiBlogArticlesIdIndexierungRoute
+  '/api/blog/articles/$id/links': typeof ApiBlogArticlesIdLinksRoute
   '/api/blog/articles/$id/rewrite': typeof ApiBlogArticlesIdRewriteRoute
   '/api/blog/articles/$id/sync-wp': typeof ApiBlogArticlesIdSyncWpRoute
   '/api/blog/claims/$id/resolve': typeof ApiBlogClaimsIdResolveRoute
@@ -1755,6 +1763,7 @@ export interface FileRoutesByTo {
   '/api/blog/articles/$id/anpassen': typeof ApiBlogArticlesIdAnpassenRoute
   '/api/blog/articles/$id/approve': typeof ApiBlogArticlesIdApproveRoute
   '/api/blog/articles/$id/indexierung': typeof ApiBlogArticlesIdIndexierungRoute
+  '/api/blog/articles/$id/links': typeof ApiBlogArticlesIdLinksRoute
   '/api/blog/articles/$id/rewrite': typeof ApiBlogArticlesIdRewriteRoute
   '/api/blog/articles/$id/sync-wp': typeof ApiBlogArticlesIdSyncWpRoute
   '/api/blog/claims/$id/resolve': typeof ApiBlogClaimsIdResolveRoute
@@ -1973,6 +1982,7 @@ export interface FileRoutesById {
   '/api/blog/articles/$id/anpassen': typeof ApiBlogArticlesIdAnpassenRoute
   '/api/blog/articles/$id/approve': typeof ApiBlogArticlesIdApproveRoute
   '/api/blog/articles/$id/indexierung': typeof ApiBlogArticlesIdIndexierungRoute
+  '/api/blog/articles/$id/links': typeof ApiBlogArticlesIdLinksRoute
   '/api/blog/articles/$id/rewrite': typeof ApiBlogArticlesIdRewriteRoute
   '/api/blog/articles/$id/sync-wp': typeof ApiBlogArticlesIdSyncWpRoute
   '/api/blog/claims/$id/resolve': typeof ApiBlogClaimsIdResolveRoute
@@ -2192,6 +2202,7 @@ export interface FileRouteTypes {
     | '/api/blog/articles/$id/anpassen'
     | '/api/blog/articles/$id/approve'
     | '/api/blog/articles/$id/indexierung'
+    | '/api/blog/articles/$id/links'
     | '/api/blog/articles/$id/rewrite'
     | '/api/blog/articles/$id/sync-wp'
     | '/api/blog/claims/$id/resolve'
@@ -2409,6 +2420,7 @@ export interface FileRouteTypes {
     | '/api/blog/articles/$id/anpassen'
     | '/api/blog/articles/$id/approve'
     | '/api/blog/articles/$id/indexierung'
+    | '/api/blog/articles/$id/links'
     | '/api/blog/articles/$id/rewrite'
     | '/api/blog/articles/$id/sync-wp'
     | '/api/blog/claims/$id/resolve'
@@ -2626,6 +2638,7 @@ export interface FileRouteTypes {
     | '/api/blog/articles/$id/anpassen'
     | '/api/blog/articles/$id/approve'
     | '/api/blog/articles/$id/indexierung'
+    | '/api/blog/articles/$id/links'
     | '/api/blog/articles/$id/rewrite'
     | '/api/blog/articles/$id/sync-wp'
     | '/api/blog/claims/$id/resolve'
@@ -4128,6 +4141,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiBlogArticlesIdIndexierungRouteImport
       parentRoute: typeof ApiBlogArticlesIdRoute
     }
+    '/api/blog/articles/$id/links': {
+      id: '/api/blog/articles/$id/links'
+      path: '/links'
+      fullPath: '/api/blog/articles/$id/links'
+      preLoaderRoute: typeof ApiBlogArticlesIdLinksRouteImport
+      parentRoute: typeof ApiBlogArticlesIdRoute
+    }
     '/api/blog/articles/$id/rewrite': {
       id: '/api/blog/articles/$id/rewrite'
       path: '/rewrite'
@@ -4536,6 +4556,7 @@ interface ApiBlogArticlesIdRouteChildren {
   ApiBlogArticlesIdAnpassenRoute: typeof ApiBlogArticlesIdAnpassenRoute
   ApiBlogArticlesIdApproveRoute: typeof ApiBlogArticlesIdApproveRoute
   ApiBlogArticlesIdIndexierungRoute: typeof ApiBlogArticlesIdIndexierungRoute
+  ApiBlogArticlesIdLinksRoute: typeof ApiBlogArticlesIdLinksRoute
   ApiBlogArticlesIdRewriteRoute: typeof ApiBlogArticlesIdRewriteRoute
   ApiBlogArticlesIdSyncWpRoute: typeof ApiBlogArticlesIdSyncWpRoute
 }
@@ -4544,6 +4565,7 @@ const ApiBlogArticlesIdRouteChildren: ApiBlogArticlesIdRouteChildren = {
   ApiBlogArticlesIdAnpassenRoute: ApiBlogArticlesIdAnpassenRoute,
   ApiBlogArticlesIdApproveRoute: ApiBlogArticlesIdApproveRoute,
   ApiBlogArticlesIdIndexierungRoute: ApiBlogArticlesIdIndexierungRoute,
+  ApiBlogArticlesIdLinksRoute: ApiBlogArticlesIdLinksRoute,
   ApiBlogArticlesIdRewriteRoute: ApiBlogArticlesIdRewriteRoute,
   ApiBlogArticlesIdSyncWpRoute: ApiBlogArticlesIdSyncWpRoute,
 }

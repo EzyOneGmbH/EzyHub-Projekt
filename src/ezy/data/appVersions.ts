@@ -16,8 +16,13 @@ export type AppVersionInfo = {
 export const APP_VERSIONS: Record<string, AppVersionInfo> = {
   // EzyRank (SEO)
   seo: {
-    version: "2.7.11",
+    version: "2.7.12",
     changelog: [
+      {
+        version: "2.7.12",
+        date: "2026-12-14",
+        note: "Blog: Links auf die Website des Kunden werden geprüft (veraltete Dokumente, alte Blogbeiträge, fehlende Sprungmarken, CTA). Ezy One bestätigt die Links, bevor ein Artikel geprüft, freigegeben oder exportiert werden kann. Als interne Links schlägt der Autopilot zuerst Seiten vor, alte Beiträge fallen weg",
+      },
       {
         version: "2.7.11",
         date: "2026-12-09",

@@ -30,6 +30,7 @@ const {
   recherchePrompt,
   sprachRegel,
 } = await import("./blog-pipeline.server");
+const pipelineLinks = await import("./blog-pipeline.server");
 
 const CTA = {
   label: "Jetzt spenden",
@@ -480,5 +481,55 @@ describe("aufGanzeSaetze", () => {
     const ohne = aufGanzeSaetze("Wort ".repeat(40), 50);
     expect(ohne.length).toBeLessThanOrEqual(50);
     expect(ohne.endsWith("…")).toBe(true);
+  });
+});
+
+describe("interne Links: Auswahl und Schreibauftrag", () => {
+  const { linkKandidaten, linkZeile } = pipelineLinks;
+  const jetzt = new Date("2026-12-14T09:00:00Z");
+  const k = linkKandidaten({
+    keyword: "seminarhotel region zug",
+    originalUrl: null,
+    jetzt,
+    blog: [
+      {
+        url: "https://h.ch/seminarpauschalen/",
+        titel: "Seminarpauschalen: Meeting 2024 buchen",
+        datum: "2024-01-09",
+      },
+      {
+        url: "https://h.ch/ladestation/",
+        titel: "Neue Ladestation am Seminarhotel",
+        datum: "2024-10-03",
+      },
+      { url: "https://h.ch/seminar-tipps/", titel: "Seminar planen: Tipps", datum: "2026-05-01" },
+    ],
+    seiten: [
+      { url: "https://h.ch/", title: "Hotel in Baar", text: "Seminarhotel bei Zug" },
+      { url: "https://h.ch/seminare/", title: "Seminare und Konferenzräume", text: "" },
+      { url: "https://h.ch/seminarpauschalen/", title: "Seminarpauschalen 2024", text: "" },
+      { url: "https://h.ch/doku.pdf", title: "Seminardokumentation", text: "" },
+      { url: "https://h.ch/zimmer/", title: "Zimmer", text: "Betten" },
+    ],
+  });
+
+  it("Seiten zuerst, alte und datierte Beiträge fallen weg", () => {
+    expect(k.map((x) => x.art)).toEqual(["seite", "seite", "beitrag"]);
+    expect(k.map((x) => x.url).sort()).toEqual([
+      "https://h.ch/",
+      "https://h.ch/seminar-tipps/",
+      "https://h.ch/seminare/",
+    ]);
+  });
+
+  it("die Zeile nennt Art und Alter", () => {
+    expect(linkZeile(k.find((x) => x.url.endsWith("/seminare/"))!)).toBe(
+      "- [Seite] Seminare und Konferenzräume: https://h.ch/seminare/",
+    );
+    expect(linkZeile(k[2])).toContain("[Blogbeitrag vom 05.2026]");
+    // Brief aus der Zeit vor der Änderung (ohne Art): gilt als Blogbeitrag.
+    expect(linkZeile({ url: "https://h.ch/a/", titel: "A" })).toBe(
+      "- [Blogbeitrag] A: https://h.ch/a/",
+    );
   });
 });

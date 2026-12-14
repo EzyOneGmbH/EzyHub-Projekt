@@ -27,6 +27,7 @@ import {
   zaehleCta,
 } from "@/server/blog-pipeline.server";
 import { ezrRequest } from "@/server/ezyrank-wp.server";
+import { linkStand, pruefeInterneLinks } from "@/server/blog-links.server";
 
 const SB = supabaseAdmin as any;
 
@@ -199,6 +200,8 @@ export function artikelSicht(a: any, project: any) {
     ungesendet: ungesendet(a, project),
     original_url: job?.brief?.original_url ?? null,
     pruefung: job?.pruefung ?? null,
+    // Links auf die Website des Kunden: Anzahl, geprüft, von Ezy One bestätigt.
+    links: { ...linkStand(a, project), ok: job?.links_ok ?? null },
     review: job?.review ?? null,
     bearbeitet: job?.bearbeitet ?? null,
     freigabe: job?.freigabe ?? null,
@@ -545,6 +548,76 @@ export async function schreibeNeu(r: Rahmen): Promise<Antwort> {
   return ok({ status: "freigegeben" });
 }
 
+// ── Links auf die Website des Kunden ────────────────────────────────────────
+
+const LINKS_OFFEN =
+  "Zuerst die Links prüfen und bestätigen (Block «Links im Artikel»): Jeder Link muss auf die aktuelle, passende Seite des Kunden zeigen.";
+
+export const LinkBody = z.object({ action: z.enum(["pruefen", "bestaetigen"]) }).strict();
+
+/**
+ * «pruefen» ruft alle Links auf die Kunden-Domain (inkl. CTA) und die Quellen
+ * der Kundenfakten ab und vermerkt Auffälligkeiten. «bestaetigen» hält fest,
+ * dass Ezy One genau diese Links angesehen hat; ohne das gibt es weder
+ * «Geprüft» noch Freigabe noch Export. Ändert sich ein Link oder ist die
+ * Bestätigung älter als ein paar Tage, gilt sie nicht mehr.
+ */
+export async function linkAktion(
+  r: Rahmen,
+  action: z.infer<typeof LinkBody>["action"],
+): Promise<Antwort> {
+  const { article, project, ctx } = r;
+  if (!istAgentur(ctx)) return fehler(403, "Nur für Ezy One");
+  if (!article.content_html) return fehler(409, "Der Artikel hat noch keinen Text");
+  if (["freigegeben", "schreibt"].includes(article.status))
+    return fehler(409, "Der Artikel wird gerade geschrieben");
+  const job = article.job ?? {};
+  const jetzt = new Date();
+
+  if (action === "pruefen") {
+    const [{ data: fakten }, { data: blog }] = await Promise.all([
+      SB.from("client_facts").select("label, source_url").eq("project_id", project.id),
+      SB.from("content_items")
+        .select("target_url, published_at")
+        .eq("client_id", project.client_id)
+        .eq("content_type", "blog")
+        .eq("status", "published"),
+    ]);
+    const links_intern = await pruefeInterneLinks({
+      html: article.content_html,
+      domain: project.domain,
+      fakten: fakten ?? [],
+      blog: (blog ?? [])
+        .filter((b: any) => b.target_url)
+        .map((b: any) => ({ url: String(b.target_url), datum: b.published_at ?? null })),
+      seiten: (job.brief?.auszuege ?? []).map((a: any) => a.url),
+      jetzt,
+    });
+    const neu = { ...job, pruefung: { ...job.pruefung, links_intern } };
+    await SB.from("blog_articles").update({ job: neu }).eq("id", article.id);
+    return ok({
+      links_intern,
+      links: { ...linkStand({ ...article, job: neu }, project, jetzt), ok: job.links_ok ?? null },
+    });
+  }
+
+  const stand = linkStand(article, project, jetzt);
+  if (!stand.geprueft)
+    return fehler(
+      409,
+      "Zuerst «Links neu prüfen»: Die Prüfung ist älter als ein Tag oder der Text hat sich geändert.",
+    );
+  const links_ok = {
+    at: jetzt.toISOString(),
+    by: ctx.userId,
+    hash: stand.hash,
+    hinweise: stand.hinweise,
+  };
+  const neu = { ...job, links_ok };
+  await SB.from("blog_articles").update({ job: neu }).eq("id", article.id);
+  return ok({ links: { ...linkStand({ ...article, job: neu }, project, jetzt), ok: links_ok } });
+}
+
 // ── Prüfung und Freigabe ────────────────────────────────────────────────────
 
 export const FreigabeBody = z
@@ -588,6 +661,8 @@ export async function freigabe(
     // Sonst sähe der Kunde im Hub einen anderen Text als in WordPress.
     if (action === "review" && ungesendet(article, project))
       return fehler(409, "Zuerst die Änderungen an WordPress senden");
+    if (action === "review" && !linkStand(article, project).bestaetigt)
+      return fehler(409, LINKS_OFFEN);
     const review = action === "review" ? { at: jetzt, by: ctx.userId } : null;
     await speichere({ job: { ...job, review } });
     await blogEvent(
@@ -638,6 +713,8 @@ export async function freigabe(
         : "Der Artikel ist bereits freigegeben oder noch nicht fertig",
     );
   if (!agentur && !job.review) return fehler(403, "Ezy One prüft den Artikel noch");
+  // Der Kunde gibt nur frei, was Ezy One geprüft hat; Ezy One selbst braucht die Linkbestätigung.
+  if (agentur && !linkStand(article, project).bestaetigt) return fehler(409, LINKS_OFFEN);
   if (ungesendet(article, project))
     return fehler(
       409,

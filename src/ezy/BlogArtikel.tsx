@@ -361,6 +361,23 @@ export default function BlogArtikel({ id }: { id: string }) {
     return () => window.clearInterval(t);
   }, [status, bearbeiten, lade]);
 
+  // Links auf die Website des Kunden: beim Öffnen von selbst prüfen, wenn die
+  // letzte Prüfung fehlt, älter als ein Tag ist oder der Text sich geändert hat.
+  const autoLinks = useRef("");
+  useEffect(() => {
+    const art = daten?.article;
+    const l = art?.links;
+    if (!daten?.agentur || !art || bearbeiten || !l?.anzahl || l.geprueft) return;
+    if (art.status !== "entwurf_wp" && art.status !== "faktencheck") return;
+    const marke = `${art.id}:${l.hash}`;
+    if (autoLinks.current === marke) return;
+    autoLinks.current = marke;
+    void (async () => {
+      const r = await api(`/api/blog/articles/${id}/links`, "POST", { action: "pruefen" });
+      if (r.ok && r.json?.ok) void lade();
+    })();
+  }, [daten, bearbeiten, id, lade]);
+
   const rohHtml: string = daten?.article?.content_html || "";
   const html = useMemo(() => sicheresHtml(rohHtml, true), [rohHtml]);
 
@@ -693,7 +710,30 @@ export default function BlogArtikel({ id }: { id: string }) {
   const linksEntfernt: string[] = a.pruefung?.links_entfernt ?? [];
   const linksUnklar: string[] = a.pruefung?.links_unklar ?? [];
 
+  const links: any = a.links ?? null;
+  const linkListe: any[] =
+    links && a.pruefung?.links_intern?.hash === links.hash
+      ? (a.pruefung.links_intern.liste ?? [])
+      : [];
+  const linkHinweise = linkListe.filter((l) => (l.hinweise ?? []).length > 0).length;
+  const linksOffen = agentur && !!links && links.anzahl > 0 && !links.bestaetigt;
+  const pruefeLinks = async () => {
+    const j = await aktion("links_pruefen", `/api/blog/articles/${id}/links`, {
+      action: "pruefen",
+    });
+    if (j) await lade();
+  };
+  const bestaetigeLinks = async () => {
+    const j = await aktion("links_ok", `/api/blog/articles/${id}/links`, {
+      action: "bestaetigen",
+    });
+    if (!j) return;
+    await lade();
+    setMeldung({ ton: "ok", text: "Links bestätigt." });
+  };
+
   const exportiere = (art: (typeof EXPORTE)[number][0]) => {
+    if (linksOffen) return;
     const e: ExportArtikel = {
       title: a.title || a.focus_keyword || "Ohne Titel",
       slug: a.slug,
@@ -1225,12 +1265,135 @@ export default function BlogArtikel({ id }: { id: string }) {
             </Block>
           )}
 
+          {agentur && html && !bearbeiten && links && links.anzahl > 0 && (
+            <Block
+              titel={
+                linkHinweise > 0
+                  ? `Links im Artikel (${linkHinweise} mit Hinweis)`
+                  : "Links im Artikel"
+              }
+            >
+              <div style={klein}>
+                Jeder Link auf die Website des Kunden muss auf die aktuelle, passende Seite zeigen.
+                Öffne die Ziele und bestätige sie, erst dann lässt sich der Artikel prüfen,
+                freigeben und exportieren.
+              </div>
+              {linkListe.length === 0 ? (
+                <div style={klein}>
+                  {busy === "links_pruefen" ? "Links werden geprüft…" : "Noch nicht geprüft."}
+                </div>
+              ) : (
+                <ul style={{ margin: 0, padding: 0, listStyle: "none", display: "grid", gap: 8 }}>
+                  {linkListe.map((l) => {
+                    const warn = (l.hinweise ?? []).length > 0;
+                    const art =
+                      l.rolle === "cta"
+                        ? "CTA"
+                        : l.rolle === "fakt"
+                          ? "Quelle"
+                          : l.art === "beitrag"
+                            ? "Blogbeitrag"
+                            : l.art === "dokument"
+                              ? "Dokument"
+                              : l.art === "seite"
+                                ? "Seite"
+                                : "Link";
+                    return (
+                      <li
+                        key={`${l.rolle}:${l.url}`}
+                        style={{
+                          padding: "8px 10px",
+                          borderRadius: 12,
+                          border: `1px solid ${warn ? P.orange : P.input}`,
+                          background: warn ? P.orangeDim : "#fff",
+                          overflowWrap: "anywhere",
+                        }}
+                      >
+                        <div style={{ fontSize: 13.5, fontWeight: 700, color: P.text }}>
+                          {l.text || "(ohne Ankertext)"}
+                        </div>
+                        <div style={{ ...klein, fontSize: 12.5 }}>
+                          {art}
+                          {l.datum
+                            ? ` vom ${l.datum.slice(8, 10)}.${l.datum.slice(5, 7)}.${l.datum.slice(0, 4)}`
+                            : ""}
+                          {l.titel ? `: ${l.titel}` : ""}
+                        </div>
+                        {httpUrl(l.url) && (
+                          <a
+                            href={l.url}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            style={{ color: P.accent, fontSize: 12.5 }}
+                          >
+                            {l.url}
+                          </a>
+                        )}
+                        {(l.hinweise ?? []).map((h: string) => (
+                          <div
+                            key={h}
+                            style={{ fontSize: 12.5, fontWeight: 700, color: P.text, marginTop: 4 }}
+                          >
+                            Hinweis: {h}
+                          </div>
+                        ))}
+                        {httpUrl(l.vorschlag) && (
+                          <div style={{ ...klein, fontSize: 12.5, marginTop: 4 }}>
+                            Aktuell auf der Website:{" "}
+                            <a
+                              href={l.vorschlag}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              style={{ color: P.accent }}
+                            >
+                              {l.vorschlag}
+                            </a>
+                          </div>
+                        )}
+                      </li>
+                    );
+                  })}
+                </ul>
+              )}
+              <div style={klein}>
+                {links.bestaetigt
+                  ? `Bestätigt${links.ok?.at ? ` am ${new Date(links.ok.at).toLocaleDateString("de-CH")}` : ""}. Gilt, solange sich kein Link ändert, längstens drei Tage.`
+                  : "Noch nicht bestätigt."}
+              </div>
+              <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
+                <Knopf art="sekundaer" onClick={pruefeLinks} disabled={busy != null}>
+                  {busy === "links_pruefen" ? "Prüft…" : "Links neu prüfen"}
+                </Knopf>
+                {!links.bestaetigt && (
+                  <Knopf
+                    art={linkHinweise > 0 ? "sekundaer" : "primaer"}
+                    onClick={bestaetigeLinks}
+                    disabled={busy != null || !links.geprueft}
+                  >
+                    {linkHinweise > 0
+                      ? `Trotz ${linkHinweise} ${linkHinweise === 1 ? "Hinweis" : "Hinweisen"} bestätigen`
+                      : "Links stimmen"}
+                  </Knopf>
+                )}
+              </div>
+            </Block>
+          )}
+
           {html && !bearbeiten && (
             <Block titel="Export">
-              <Knopf art="sekundaer" onClick={() => setExportOffen(!exportOffen)}>
+              {linksOffen && (
+                <div style={klein}>
+                  Vor dem Export die Links prüfen und bestätigen (Block «Links im Artikel»).
+                </div>
+              )}
+              <Knopf
+                art="sekundaer"
+                onClick={() => setExportOffen(!exportOffen)}
+                disabled={linksOffen}
+              >
                 {exportOffen ? "Schliessen" : "Exportieren"}
               </Knopf>
-              {exportOffen && (
+              {exportOffen && !linksOffen && (
                 <div style={{ display: "flex", flexDirection: "column", gap: 6 }}>
                   {EXPORTE.map(([art, name, hilfe]) => (
                     <button

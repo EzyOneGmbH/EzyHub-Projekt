@@ -20,6 +20,7 @@ import { claudeText, htmlZuText, jsonAusText } from "@/server/blog-analysis.serv
 import { KiLaeuftNoch } from "@/server/ki-runner.server";
 import { decryptSecret } from "@/server/secretbox.server";
 import { ezrRequest } from "@/server/ezyrank-wp.server";
+import { beitragAlsLinkziel, istDatei, pruefeInterneLinks } from "@/server/blog-links.server";
 
 const SB = supabaseAdmin as any;
 const UA = "Mozilla/5.0 (compatible; EzyHubBot/1.0; +https://ezyhub.ch)";
@@ -653,6 +654,70 @@ export async function wpVerbindung(projectId: string) {
   };
 }
 
+export type LinkKandidat = {
+  url: string;
+  titel: string;
+  art: "seite" | "beitrag";
+  datum: string | null;
+};
+
+/**
+ * Vorschläge für interne Links: zuerst Seiten der Website (Angebot, Räume,
+ * Kontakt), dann Blogbeiträge. Beiträge, die älter als zwei Jahre sind oder
+ * ein vergangenes Jahr im Titel tragen, fallen weg: Sie wurden sonst als Ziel
+ * für aktuelle Angaben verlinkt (Kundenrückmeldung 12/2026).
+ */
+export function linkKandidaten(opts: {
+  keyword: string;
+  originalUrl: string | null;
+  blog: Array<{ url: string; titel: string; datum: string | null }>;
+  seiten: Array<{ url: string; title?: string; text?: string }>;
+  jetzt?: Date;
+}): LinkKandidat[] {
+  const jetzt = opts.jetzt ?? new Date();
+  const original = opts.originalUrl ? normUrl(opts.originalUrl) : null;
+  const blogUrls = new Set(opts.blog.map((b) => normUrl(b.url)));
+  const beitraege = opts.blog
+    .filter((b) => normUrl(b.url) !== original && beitragAlsLinkziel(b, jetzt))
+    .map((b) => ({ ...b, r: relevanz(opts.keyword, b.titel) }))
+    .sort((a, b) => b.r - a.r)
+    .slice(0, 8)
+    .map(({ url, titel, datum }) => ({ url, titel, art: "beitrag" as const, datum }));
+  const gesehen = new Set<string>();
+  const seiten = opts.seiten
+    .filter((s) => {
+      const n = normUrl(s.url);
+      if (!/^https?:\/\//i.test(s.url) || istDatei(s.url)) return false;
+      if (n === original || blogUrls.has(n) || gesehen.has(n)) return false;
+      gesehen.add(n);
+      return beitragAlsLinkziel({ url: s.url, titel: s.title ?? "" }, jetzt);
+    })
+    .map((s) => ({
+      url: s.url,
+      titel: String(s.title || ""),
+      r: relevanz(opts.keyword, `${s.title ?? ""} ${String(s.text ?? "").slice(0, 1500)}`),
+    }))
+    .filter((s) => s.r > 0)
+    .sort((a, b) => b.r - a.r)
+    .slice(0, 8)
+    .map(({ url, titel }) => ({ url, titel, art: "seite" as const, datum: null }));
+  return [...seiten, ...beitraege];
+}
+
+/** Zeile der Linkliste im Schreibauftrag: Art und Alter stehen dabei. */
+export function linkZeile(l: {
+  url: string;
+  titel?: string;
+  art?: string;
+  datum?: string | null;
+}): string {
+  const art =
+    l.art === "seite"
+      ? "Seite"
+      : `Blogbeitrag${l.datum ? ` vom ${String(l.datum).slice(5, 7)}.${String(l.datum).slice(0, 4)}` : ""}`;
+  return `- [${art}] ${l.titel || "ohne Titel"}: ${l.url}`;
+}
+
 // ── Stufen ──────────────────────────────────────────────────────────────────
 
 type StufeErgebnis = {
@@ -674,7 +739,7 @@ async function brief(article: any, project: any): Promise<StufeErgebnis> {
         .maybeSingle()
     : { data: null };
   const { data: items } = await SB.from("content_items")
-    .select("target_url, title")
+    .select("target_url, title, published_at")
     .eq("client_id", project.client_id)
     .eq("content_type", "blog")
     .eq("status", "published");
@@ -719,17 +784,16 @@ async function brief(article: any, project: any): Promise<StufeErgebnis> {
     ...sortiert.filter((s) => s.url !== seiten[0]?.url).slice(0, 4),
   ].map((s) => ({ url: s.url, titel: s.title, text: String(s.text || "").slice(0, 1800) }));
 
-  // interne Links: thematisch passende eigene Artikel (nicht das Original)
-  const links = blog
-    .filter((i: any) => !originalUrl || normUrl(i.target_url) !== normUrl(originalUrl))
-    .map((i: any) => ({
-      url: i.target_url as string,
+  const links = linkKandidaten({
+    keyword: topic.keyword,
+    originalUrl,
+    blog: blog.map((i: any) => ({
+      url: String(i.target_url),
       titel: String(i.title || ""),
-      r: relevanz(topic.keyword, i.title || ""),
-    }))
-    .sort((a: any, b: any) => b.r - a.r)
-    .slice(0, 12)
-    .map(({ url, titel }: any) => ({ url, titel }));
+      datum: i.published_at ? String(i.published_at) : null,
+    })),
+    seiten,
+  });
 
   let kategorien: Kategorie[] = [];
   let plugin_version: string | null = null;
@@ -979,8 +1043,11 @@ export function entwurfPrompt(project: any, b: any, quellen: any[]): string {
         )
       : ["- keine"]),
     "",
-    `Interne Links: Baue ${project.internal_links ?? 3} passende interne Links natürlich in den Text ein, nur aus dieser Liste (exakte URL):`,
-    ...b.links.map((l: any) => `- ${l.titel}: ${l.url}`),
+    `Interne Links: Setze höchstens ${project.internal_links ?? 3} interne Links, nur aus dieser Liste (exakte URL) und nur dort, wo das Ziel genau das bietet, was der Ankertext verspricht. Lieber weniger Links als ein unpassender; passt keiner, setze keinen.`,
+    "- Für Angebote, Preise, Räume, Leistungen, Kontakt oder Anfrage nur Einträge der Art «Seite» verlinken, nie einen Blogbeitrag.",
+    "- Blogbeiträge nur als weiterführende Lektüre zu ihrem eigenen Thema, nie als Beleg für aktuelle Angaben. Baue keinen Satz um einen Blogbeitrag herum («Hinweise dazu gibt der Beitrag über …»).",
+    "- Dokumente (PDF) nur mit der exakten Adresse aus den Angaben zum Auftraggeber verlinken. Andere Adressen der eigenen Website verwendest du nicht.",
+    ...(b.links.length ? b.links.map(linkZeile) : ["- keine"]),
     "",
     "Aufbau und Form:",
     "- Richtwert 1200 bis 1800 Wörter. Eine eng gefasste Frage darf kürzer ausfallen (nicht unter 800 Wörtern), statt mit Fülltext gestreckt zu werden. Der erste Absatz beantwortet die Suchfrage, nach den Vorgaben zum Einstieg unter «Stil».",
@@ -1072,6 +1139,22 @@ async function pruefen(article: any, project: any): Promise<StufeErgebnis> {
   html = entferneClaims(html, entfernen);
   if (!istVorschlag) html = setzeCta(html, (project.cta_blocks ?? [])[0], sprache);
 
+  // Links auf die Website des Kunden (inkl. CTA und Quellen der Kundenfakten):
+  // nur vermerken, Ezy One bestätigt sie vor Prüfung, Freigabe und Export.
+  let linksIntern: Awaited<ReturnType<typeof pruefeInterneLinks>> | null = null;
+  try {
+    linksIntern = await pruefeInterneLinks({
+      html,
+      domain: project.domain,
+      fakten: b.fakten,
+      blog: (b.links ?? []).filter((l: any) => l.art !== "seite"),
+      seiten: (b.auszuege ?? []).map((a: any) => a.url),
+      timeoutMs: 6000,
+    });
+  } catch {
+    linksIntern = null;
+  }
+
   const offen = endClaims.filter((c) => c.status === "offen");
   await SB.from("article_claims").delete().eq("article_id", article.id);
   if (endClaims.length)
@@ -1137,6 +1220,7 @@ async function pruefen(article: any, project: any): Promise<StufeErgebnis> {
       v: PRUEF_VERSION,
       links_entfernt: links.entfernt,
       links_unklar: linksUnklar,
+      links_intern: linksIntern,
       claims_offen: offen.length,
       claims_belegt: endClaims.filter((c) => c.status === "belegt").length,
       cta: zaehleCta(html),
