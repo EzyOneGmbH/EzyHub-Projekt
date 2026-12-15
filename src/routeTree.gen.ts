@@ -1176,12 +1176,11 @@ const ApiBlogArticlesIdIndexierungRoute =
     path: '/indexierung',
     getParentRoute: () => ApiBlogArticlesIdRoute,
   } as any)
-const ApiBlogArticlesIdLinksRoute =
-  ApiBlogArticlesIdLinksRouteImport.update({
-    id: '/links',
-    path: '/links',
-    getParentRoute: () => ApiBlogArticlesIdRoute,
-  } as any)
+const ApiBlogArticlesIdLinksRoute = ApiBlogArticlesIdLinksRouteImport.update({
+  id: '/links',
+  path: '/links',
+  getParentRoute: () => ApiBlogArticlesIdRoute,
+} as any)
 const ApiBlogArticlesIdRewriteRoute =
   ApiBlogArticlesIdRewriteRouteImport.update({
     id: '/rewrite',
