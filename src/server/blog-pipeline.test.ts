@@ -23,6 +23,7 @@ const {
   zaehleCta,
   bereinigeHtml,
   entwurfPrompt,
+  FAQ_REGELN,
   NEUTRAL_REGELN,
   STIL_REGELN,
   aufGanzeSaetze,
@@ -389,6 +390,28 @@ describe("Modus, Kategorie, Helfer", () => {
     expect(vorschlag).toContain(STIL_REGELN[0]);
     expect(vorschlag).not.toContain(NEUTRAL_REGELN[0]);
     expect([...STIL_REGELN, ...NEUTRAL_REGELN].join(" ")).not.toContain("ß");
+  });
+
+  it("Häufige Fragen: Abschnitt vor dem Fazit bei neuen und überarbeiteten Artikeln, nicht bei Seitenvorschlägen", () => {
+    const p = { domain: "beispiel.ch", language: "de-CH" };
+    const neu = entwurfPrompt(p, BRIEF, []);
+    for (const r of FAQ_REGELN) expect(neu).toContain(`- ${r}`);
+    expect(neu).toContain("der Abschnitt mit häufigen Fragen und danach ein kurzes Fazit");
+    expect(neu.indexOf(FAQ_REGELN[0])).toBeGreaterThan(neu.indexOf("Aufbau und Form:"));
+    const refresh = entwurfPrompt(
+      p,
+      { ...BRIEF, modus: "refresh", original_url: "https://beispiel.ch/x" },
+      [],
+    );
+    expect(refresh).toContain(FAQ_REGELN[0]);
+    const vorschlag = entwurfPrompt(
+      p,
+      { ...BRIEF, modus: "vorschlag", original_url: "https://beispiel.ch/x" },
+      [],
+    );
+    expect(vorschlag).not.toContain(FAQ_REGELN[0]);
+    expect(FAQ_REGELN.join(" ")).not.toContain("ß");
+    expect(FAQ_REGELN.join(" ")).toContain("keine Links");
   });
 
   it("Kundenabschnitt: gebündelt nach den Kriterien, keine Hintergrundstatistik", () => {

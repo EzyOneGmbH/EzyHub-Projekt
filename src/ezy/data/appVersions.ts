@@ -16,8 +16,13 @@ export type AppVersionInfo = {
 export const APP_VERSIONS: Record<string, AppVersionInfo> = {
   // EzyRank (SEO)
   seo: {
-    version: "2.7.12",
+    version: "2.7.13",
     changelog: [
+      {
+        version: "2.7.13",
+        date: "2026-12-16",
+        note: "Blog: Neue und überarbeitete Artikel erhalten vor dem Fazit einen Abschnitt «Häufige Fragen» mit drei bis fünf Fragen und kurzen, für sich verständlichen Antworten. Die Antworten stützen sich nur auf belegte Angaben und enthalten keine Links",
+      },
       {
         version: "2.7.12",
         date: "2026-12-14",

@@ -948,6 +948,20 @@ export const TYP_HINWEIS: Record<string, string> = {
     "Nenne vorweg, nach welchen Kriterien ausgewählt wurde. Jeder Eintrag mit Begründung oder Beispiel, lieber wenige gut begründete Einträge als viele. Haben die Einträge dieselben Merkmale, gehört der Vergleich in eine Tabelle.",
 };
 
+/**
+ * Abschnitt «Häufige Fragen» vor dem Fazit, für neue und überarbeitete Artikel.
+ * Kurze, für sich verständliche Antworten lassen sich von Suchmaschinen und
+ * KI-Assistenten gut zitieren. Bewusst ohne Links: Jeder Link im Artikel muss
+ * geprüft und bestätigt werden.
+ */
+export const FAQ_REGELN = [
+  "Vor dem Fazit steht ein Abschnitt mit häufigen Fragen: eine <h2> nach dem Muster «Häufige Fragen zu …» mit dem Thema des Artikels (in der Sprache des Artikels), darunter drei bis fünf Fragen als <h3> und je Frage genau ein <p> mit der Antwort.",
+  "Die Fragen sind so formuliert, wie die Zielgruppe sie in eine Suchmaschine oder einen KI-Assistenten eingibt: ein ganzer Fragesatz, der Thema, Ort oder Grösse nennt, soweit sie zum Thema gehören. Keine Frage wiederholt eine Überschrift des Artikels im Wortlaut.",
+  "Jede Antwort beginnt mit der direkten Antwort, hat zwei bis drei Sätze und ist ohne den Rest des Artikels verständlich: Sie nennt die Sache beim Namen statt «es», «dort» oder «wie oben».",
+  "Die Antworten stützen sich nur auf Angaben, die im Artikel belegt sind, und widersprechen ihm nicht. Zahlen, Preise und rechtliche Aussagen sind auch hier als Behauptung markiert und stehen in «claims». Höchstens zwei Fragen betreffen den Auftraggeber: Sie nennen ihn beim Namen und bleiben sachlich.",
+  "Im Abschnitt mit den häufigen Fragen stehen keine Links. Die Vorgaben zur Absatzlänge und zu Überschriften in Frageform gelten für diesen Abschnitt nicht, alle übrigen Stilregeln gelten weiter.",
+];
+
 /** Der Artikel informiert; der Auftraggeber kommt nur vor, wo es verlangt ist. */
 export const NEUTRAL_REGELN = [
   "Der Artikel ist ein Ratgeber für die Leserschaft, keine Werbung für den Auftraggeber. Er muss auch für jemanden nützlich sein, der nie beim Auftraggeber bucht, kauft oder spendet.",
@@ -1051,7 +1065,8 @@ export function entwurfPrompt(project: any, b: any, quellen: any[]): string {
     "",
     "Aufbau und Form:",
     "- Richtwert 1200 bis 1800 Wörter. Eine eng gefasste Frage darf kürzer ausfallen (nicht unter 800 Wörtern), statt mit Fülltext gestreckt zu werden. Der erste Absatz beantwortet die Suchfrage, nach den Vorgaben zum Einstieg unter «Stil».",
-    "- Gliederung mit <h2>/<h3> (kein <h1>), Absätze <p>, Listen <ul>/<ol> und Tabellen <table> mit <thead>/<tbody> nur nach den Stilregeln, am Schluss ein kurzes Fazit.",
+    "- Gliederung mit <h2>/<h3> (kein <h1>), Absätze <p>, Listen <ul>/<ol> und Tabellen <table> mit <thead>/<tbody> nur nach den Stilregeln, am Schluss der Abschnitt mit häufigen Fragen und danach ein kurzes Fazit.",
+    ...FAQ_REGELN.map((r) => `- ${r}`),
     "- Fokus-Keyword im ersten Absatz, in mindestens einer <h2> und natürlich im Text (kein Keyword-Stuffing).",
     '- Externe Quellen als <a href="…">sprechender Ankertext</a> direkt bei der Aussage.',
     '- Jede Behauptung mit Zahl, Statistik, Preis, Zitat oder rechtlicher Aussage MUSS so markiert sein: <span data-claim="1">…Aussage…</span> (fortlaufend nummeriert) und in «claims» mit ihrer Quelle stehen (URL aus den Quellen oder aus den Website-Auszügen). Ohne Quelle: Aussage weglassen.',
