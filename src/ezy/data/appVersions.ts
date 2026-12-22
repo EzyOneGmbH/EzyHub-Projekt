@@ -318,8 +318,13 @@ export const APP_VERSIONS: Record<string, AppVersionInfo> = {
   },
   // EzyAI (KI-Sichtbarkeit)
   geo: {
-    version: "1.40.3",
+    version: "1.41.0",
     changelog: [
+      {
+        version: "1.41.0",
+        date: "2026-12-22",
+        note: "Google KI-Übersichten & KI-Modus: Die Zahlen kommen jetzt live aus der Search Console, mit Vergleich je Seite, Land und Gerät. Der CSV-Import entfällt und bleibt nur als Rückfall",
+      },
       {
         version: "1.40.3",
         date: "2026-12-03",
