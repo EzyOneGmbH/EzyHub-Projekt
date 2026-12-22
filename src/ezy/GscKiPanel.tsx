@@ -1,7 +1,7 @@
 // EzyAI → Insights → «Google KI» (Volkan 26.10.2026): Search-Console-Bericht
 // «Generative KI» (KI-Übersichten + KI-Modus) — Impressionen je Seite, Land,
-// Gerät und Tag. Quelle: live aus der API, sobald Google sie anbietet, sonst
-// der zuletzt hochgeladene CSV-Export (s. /api/admin/gsc-ki).
+// Gerät und Tag. Quelle: live aus der API (scope GENERATIVE_AI); CSV-Export nur
+// noch als Rückfall ohne Property oder bei API-Fehler (s. /api/admin/gsc-ki).
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { authedFetch } from "@/lib/authed-fetch";
@@ -23,6 +23,8 @@ type Antwort = {
   error?: string;
   quelle: "api" | "import" | null;
   property: string | null;
+  /** Warum die Live-Abfrage nicht ging (dann Import oder Anleitung) */
+  apiFehler?: string | null;
   tabelleFehlt?: boolean;
   tageTabelleFehlt?: boolean;
   tage?: KiTag[];
@@ -193,7 +195,7 @@ export default function GscKiPanel({
         </div>
         <div style={{ fontSize: 12, color: S.mut, marginTop: 3 }}>
           Search Console · Bericht «Generative KI» — wie oft Seiten in Googles KI-Antworten
-          erschienen (nur Impressionen, Google liefert hierfür keine Klicks).
+          erschienen (Impressionen).
         </div>
       </div>
       {data?.quelle === "api" && !vorschau && (
@@ -242,8 +244,10 @@ export default function GscKiPanel({
           Speicher für Importe ist noch nicht eingerichtet (Migration 20261026120000).
         </div>
       ) : null}
-      Google stellt den Bericht «Generative KI» (noch) nicht über die API bereit. So kommen die
-      Zahlen hierher:
+      {data.property
+        ? "Die Live-Daten aus der Search Console konnten nicht geladen werden."
+        : "Für diesen Kunden ist noch keine Search-Console-Property hinterlegt. Mit hinterlegter Property erscheinen die Zahlen hier automatisch."}{" "}
+      Bis dahin geht es auch per Export:
       <ol style={{ margin: "6px 0 0 18px" }}>
         <li>
           In der{" "}
@@ -256,7 +260,6 @@ export default function GscKiPanel({
         <li>Oben rechts «Exportieren» → «CSV herunterladen».</li>
         <li>Die heruntergeladene ZIP-Datei hier mit «CSV importieren» hochladen.</li>
       </ol>
-      Sobald Google die Daten in der API anbietet, erscheinen sie hier automatisch.
     </div>
   );
 
@@ -280,6 +283,7 @@ export default function GscKiPanel({
   const luecke = !!(mitHistorie && hist && (start < hist.von || end > hist.bis));
   const exportAbweichend = !!(
     mitHistorie &&
+    data?.quelle !== "api" &&
     imp &&
     (imp.startDate !== start || imp.endDate !== end)
   );
@@ -289,6 +293,11 @@ export default function GscKiPanel({
       <div style={karte}>
         {kopf}
         {err && <div style={{ fontSize: 12.5, color: "#b91c1c", marginTop: 10 }}>{err}</div>}
+        {canUpload && data.apiFehler && !vorschau && (
+          <div style={{ fontSize: 12, color: "#b45309", marginTop: 10 }}>
+            Live-Abruf fehlgeschlagen: {data.apiFehler}
+          </div>
+        )}
 
         {vorschau && (
           <div

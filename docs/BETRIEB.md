@@ -255,6 +255,8 @@ neu 18.06.2026; `null` = nicht geliefert) — sagt, ob Custom Dimensions/Key Eve
 (https://developers.google.com/webmaster-tools/limits). `content-sync` `inspectLimit`: Default 100, Max 500
 (vorher 25/200); der Inspect-Job läuft sequenziell (~40/Min). `searchAnalytics/query` sendet weiterhin nur die
 Allowlist-Felder (`GSC_REQUEST_FELDER`, Contract-Test in `gsc.server.test.ts`).
+Bericht «Generative KI»: seit 12/2026 über `scope: "GENERATIVE_AI"` (`src/server/gsc-ki.server.ts`,
+Route `/api/admin/gsc-ki`); CSV-Import nur noch als Rückfall ohne Property oder bei API-Fehler.
 
 ### API-Stand 09/2026 (Ahrefs/OpenAI/Supabase) — seit 21.09.2026
 
