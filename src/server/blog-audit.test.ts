@@ -133,7 +133,7 @@ import {
 } from "@/server/blog-audit.server";
 import { gscKandidaten, passtZuDomain } from "@/server/blog-google.server";
 
-let ahrefsAufrufe: string[] = [];
+const ahrefsAufrufe: string[] = [];
 let claudeAufrufe = 0;
 let deAufrufe = 0;
 function attrappe(input: any, init?: any): Promise<Response> {

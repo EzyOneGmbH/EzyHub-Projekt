@@ -91,7 +91,7 @@ export function BlogSchrittThemenplan({ c }: { c: Ctx }) {
     );
   }, [daten?.opportunities]);
 
-  const opps: any[] = daten?.opportunities ?? [];
+  const opps = useMemo<any[]>(() => daten?.opportunities ?? [], [daten?.opportunities]);
   const gruppen = useMemo(
     () =>
       REIHE.map((k) => ({ k, liste: opps.filter((o) => o.category === k) })).filter(
@@ -591,7 +591,11 @@ export function BlogSchrittStart({ c }: { c: Ctx }) {
             {schreibt !== null ? "Wird geschrieben…" : "Ersten Artikel jetzt schreiben"}
           </Knopf>
           <Knopf onClick={() => void start()} disabled={busy}>
-            {busy ? "Startet…" : eingerichtet || schreibt !== null ? "Zum Blog" : "Autopilot starten"}
+            {busy
+              ? "Startet…"
+              : eingerichtet || schreibt !== null
+                ? "Zum Blog"
+                : "Autopilot starten"}
           </Knopf>
         </div>
       </div>
