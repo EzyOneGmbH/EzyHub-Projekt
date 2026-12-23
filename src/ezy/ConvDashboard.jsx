@@ -9,6 +9,8 @@ import { useAuth } from "@/hooks/use-auth";
 import { Clock, DollarSign, FileInput, FileText } from "lucide-react";
 import { useState, useEffect, useMemo } from "react";
 import ConversionScoutPanel from "@/ezy/ConversionScoutPanel";
+import ConvPromoBuchungen from "@/ezy/ConvPromoBuchungen";
+import { promoVon } from "@/lib/promoBuchungen";
 import { monatLabel, rekonstruktionImZeitraum, rekonstruktionVon } from "@/lib/convRekonstruktion";
 import { umzuordnungAnwenden, umzuordnungVon } from "@/lib/convUmzuordnung";
 import { isAiConvSource } from "@/ezy/data/aiSources";
@@ -347,6 +349,8 @@ export function ConvDashboard({ selectedClient, dateRange, appScope = null }) {
     const v = cmpData?.compare?.[k];
     return v == null ? undefined : Number(v);
   };
+  // Buchungen mit Promocode (23.12.2026): alle Kanäle, darum nur in EzyRank.
+  const promo = includeAiConv || clicksMode ? null : promoVon(convRes);
   const { isOn } = useEzyDashboardConfig();
   const hasAnyKpi =
     revenue +
@@ -1086,6 +1090,7 @@ export function ConvDashboard({ selectedClient, dateRange, appScope = null }) {
           </div>
         </div>
       )}
+      {promo && <ConvPromoBuchungen key={selectedClient?.id} promo={promo} />}
       {/* B5c: Mess-Hygiene-Fussnote (immer sichtbar) */}
       <div style={{ fontSize: 11, color: C.textDim }}>
         Gemessene Werte — je nach Cookie-Einwilligung untererfasst.

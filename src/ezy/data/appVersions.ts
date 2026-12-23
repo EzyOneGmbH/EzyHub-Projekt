@@ -16,8 +16,13 @@ export type AppVersionInfo = {
 export const APP_VERSIONS: Record<string, AppVersionInfo> = {
   // EzyRank (SEO)
   seo: {
-    version: "2.7.13",
+    version: "2.7.14",
     changelog: [
+      {
+        version: "2.7.14",
+        date: "2026-12-23",
+        note: "Conversions: neue Karte «Buchungen mit Promocode» mit Code, Datum, Buchungsnummer, Kanal und Wert, filterbar je Code. Sie erscheint bei Kunden, bei denen im Zeitraum mindestens eine Buchung mit Promocode vorliegt",
+      },
       {
         version: "2.7.13",
         date: "2026-12-16",

@@ -31,6 +31,7 @@ import { seoHistoryGuardAb } from "@/lib/seoHistoryGuard";
 import { ga4Coverage, ga4CoverageSammler, ga4RunReportUrl } from "@/server/ga4.server";
 import { adsInOrganic } from "@/server/aivis-attribution.server";
 import { chatgptAdsInKiKanal, ladeChatgptAdsJeKanal } from "@/lib/convEvents";
+import { ladePromoBuchungen } from "@/lib/promoBuchungen";
 import {
   gscTotals,
   gscRows,
@@ -1335,6 +1336,8 @@ async function jobGa4Conversions(c: any, uid: string, days: number) {
   } catch {
     /* optional — Feld fehlt dann, UI blendet den Block aus */
   }
+  // Buchungen mit Promocode (23.12.2026), nur bei Kunden mit Buchungen.
+  const promo = purchases > 0 ? await ladePromoBuchungen(call, dateRanges) : null;
   const result = {
     days,
     range: { from: zr.startDate, to: zr.endDate },
@@ -1346,6 +1349,7 @@ async function jobGa4Conversions(c: any, uid: string, days: number) {
     purchases,
     series,
     ...(channels.length ? { channels } : {}),
+    ...(promo?.buchungen.length ? { promo } : {}),
     coverage: cov.coverage(),
   };
   await insertRun({

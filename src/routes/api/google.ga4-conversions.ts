@@ -13,6 +13,7 @@ import {
   ladeChatgptAdsJeKanal,
   type ConvBreakdown,
 } from "@/lib/convEvents";
+import { ladePromoBuchungen } from "@/lib/promoBuchungen";
 import { createClient } from "@supabase/supabase-js";
 import { supabaseAdmin } from "@/integrations/supabase/client.server";
 import { getGoogleAccessToken } from "@/server/google-tokens.server";
@@ -331,6 +332,9 @@ export const Route = createFileRoute("/api/google/ga4-conversions")({
             }
           }
 
+          // Buchungen mit Promocode (23.12.2026), nur bei Kunden mit Buchungen.
+          const promo = purchases > 0 ? await ladePromoBuchungen(callGa4, dateRanges) : null;
+
           const result = {
             days: zr.days,
             range: { from: zr.startDate, to: zr.endDate },
@@ -342,6 +346,7 @@ export const Route = createFileRoute("/api/google/ga4-conversions")({
             purchases,
             series,
             channels,
+            ...(promo?.buchungen.length ? { promo } : {}),
             coverage: cov.coverage(),
           };
 
