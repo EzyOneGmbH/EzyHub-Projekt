@@ -15,23 +15,8 @@ import {
 } from "@/ezy/data/blogAutopilot";
 import { BlogSchrittVerbindungen } from "@/ezy/BlogSchrittVerbindungen";
 import { BlogSchrittThemenplan, BlogSchrittStart } from "@/ezy/BlogSchrittThemen";
-import {
-  Chip,
-  type Ctx,
-  Favicon,
-  Feld,
-  Fuss,
-  Hinweis,
-  Karte,
-  Knopf,
-  type Kunde,
-  P,
-  Titel,
-  api,
-  blogHeim,
-  domainVon,
-  eingabe,
-} from "@/ezy/BlogUi";
+import { Chip, Favicon, Feld, Fuss, Hinweis, Karte, Knopf, Titel } from "@/ezy/BlogUi";
+import { type Ctx, type Kunde, P, api, blogHeim, domainVon, eingabe } from "@/ezy/blogBasis";
 
 const SCHRITTE = 8;
 

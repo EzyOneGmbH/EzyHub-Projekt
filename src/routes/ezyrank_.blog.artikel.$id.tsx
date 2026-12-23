@@ -2,7 +2,7 @@ import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useEffect } from "react";
 import { useAuth } from "@/hooks/use-auth";
 import BlogArtikel from "@/ezy/BlogArtikel";
-import { blogZurueck } from "@/ezy/BlogUi";
+import { blogZurueck } from "@/ezy/blogBasis";
 
 // Blog-Autopilot: «Artikel prüfen» als Vollbild ohne Sidebar (Kap. 3, 9).
 // /ezyrank/blog/artikel/<id>. «ezyrank_» = nicht in die EzyRank-Oberfläche

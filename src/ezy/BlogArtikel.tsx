@@ -1,19 +1,15 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { Feld, Hinweis, Karte, Knopf, StatusMarke } from "@/ezy/BlogUi";
 import {
-  Feld,
-  Hinweis,
-  Karte,
-  Knopf,
   MODUS_TEXT,
   P,
-  StatusMarke,
   api,
   blogZurueck,
   datumText,
   eingabe,
   tagLokal,
   zeitText,
-} from "@/ezy/BlogUi";
+} from "@/ezy/blogBasis";
 import { alsDokument, alsWxr, exportSlug, type ExportArtikel } from "@/ezy/blogExport";
 
 // Blog-Autopilot: «Artikel prüfen» (Kap. 6.5, 6.6, 9). Lesemodus mit markierten

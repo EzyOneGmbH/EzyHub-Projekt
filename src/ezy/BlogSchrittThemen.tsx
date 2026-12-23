@@ -1,18 +1,8 @@
 // Blog-Autopilot Onboarding Schritt 7 (Themenplan, KI-Audit) und Schritt 8
 // (Start). Kein Artikel vor der Themenplan-Freigabe (Kap. 6A).
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import {
-  api,
-  blogZurueck,
-  Fuss,
-  Hinweis,
-  Karte,
-  Knopf,
-  P,
-  Titel,
-  eingabe,
-  type Ctx,
-} from "@/ezy/BlogUi";
+import { Fuss, Hinweis, Karte, Knopf, Titel } from "@/ezy/BlogUi";
+import { api, blogZurueck, P, eingabe, type Ctx } from "@/ezy/blogBasis";
 import BlogPlanEingabe from "@/ezy/BlogPlanEingabe";
 import { blogEingerichtet } from "@/ezy/data/blogAutopilot";
 

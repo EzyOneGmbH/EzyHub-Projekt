@@ -1,16 +1,6 @@
 import { useCallback, useEffect, useState } from "react";
-import {
-  Block,
-  FilterChip,
-  HAARLINIE,
-  Hinweis,
-  Knopf,
-  P,
-  api,
-  datumText,
-  tagLokal,
-  verweisStil,
-} from "@/ezy/BlogUi";
+import { Block, FilterChip, Hinweis, Knopf } from "@/ezy/BlogUi";
+import { HAARLINIE, P, api, datumText, tagLokal, verweisStil } from "@/ezy/blogBasis";
 
 // Blog-Tab «Optimierung», oberer Teil: nur veröffentlichte Artikel, die eine
 // Optimierung brauchen, mit Massnahmen. «Mit KI optimieren» legt eine
