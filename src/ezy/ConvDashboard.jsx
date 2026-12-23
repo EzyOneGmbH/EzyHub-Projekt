@@ -9,8 +9,6 @@ import { useAuth } from "@/hooks/use-auth";
 import { Clock, DollarSign, FileInput, FileText } from "lucide-react";
 import { useState, useEffect, useMemo } from "react";
 import ConversionScoutPanel from "@/ezy/ConversionScoutPanel";
-import ConvPromoBuchungen from "@/ezy/ConvPromoBuchungen";
-import { promoVon } from "@/lib/promoBuchungen";
 import { monatLabel, rekonstruktionImZeitraum, rekonstruktionVon } from "@/lib/convRekonstruktion";
 import { umzuordnungAnwenden, umzuordnungVon } from "@/lib/convUmzuordnung";
 import { isAiConvSource } from "@/ezy/data/aiSources";
@@ -116,7 +114,7 @@ export function ConvDashboard({ selectedClient, dateRange, appScope = null }) {
   // Filter-Tabs der Conversion-Liste (User-Wunsch 2026-07-19): Purchase =
   // Kauf-/Checkout-Events, Lead-Anfragen = alles Übrige (Formulare, Lead-,
   // Telefon-/Mail-/Maps-Events). Klassifiziert am rohen GA4-eventName.
-  const [convFilter, setConvFilter] = useState("alle");
+  const [convFilterWahl, setConvFilter] = useState("alle");
   // Funnel-Schritte (begin_checkout, add_to_cart …) sind keine Käufe
   // (01.10.2026, Morosani: begin_checkout zählte als Purchase).
   // Zählregeln zentral (02.10.2026): Ticket-«Kaufen»-Klicks, booking_request
@@ -151,7 +149,12 @@ export function ConvDashboard({ selectedClient, dateRange, appScope = null }) {
       }),
     [conv?.rows, includeAiConv],
   );
+  // Buchungsnummer und Promocode (23.12.2026): Spalten nur, wenn Werte da sind.
+  const mitNummer = convRowsOrganic.some((r) => r.transactionId);
+  const mitPromo = convRowsOrganic.some((r) => r.coupon);
+  const convFilter = convFilterWahl === "promo" && !mitPromo ? "alle" : convFilterWahl;
   const convRowsFiltered = useMemo(() => {
+    if (convFilter === "promo") return convRowsOrganic.filter((r) => r.coupon);
     if (convFilter === "purchase") return convRowsOrganic.filter(isPurchaseEvent);
     if (convFilter === "lead") return convRowsOrganic.filter((r) => !isPurchaseEvent(r));
     return convRowsOrganic;
@@ -349,8 +352,6 @@ export function ConvDashboard({ selectedClient, dateRange, appScope = null }) {
     const v = cmpData?.compare?.[k];
     return v == null ? undefined : Number(v);
   };
-  // Buchungen mit Promocode (23.12.2026): alle Kanäle, darum nur in EzyRank.
-  const promo = includeAiConv || clicksMode ? null : promoVon(convRes);
   const { isOn } = useEzyDashboardConfig();
   const hasAnyKpi =
     revenue +
@@ -970,6 +971,9 @@ export function ConvDashboard({ selectedClient, dateRange, appScope = null }) {
                   ["alle", "Alle", sum(base)],
                   ["purchase", "Purchase", sum(purch)],
                   ["lead", "Lead-Anfragen", sum(leads)],
+                  ...(mitPromo
+                    ? [["promo", "Mit Promocode", sum(base.filter((x) => x.coupon))]]
+                    : []),
                 ].map(([key, label, n]) => (
                   <button
                     key={key}
@@ -1007,6 +1011,8 @@ export function ConvDashboard({ selectedClient, dateRange, appScope = null }) {
                   <tr style={{ color: C.textDim, textAlign: "left" }}>
                     <th style={{ padding: "6px 8px" }}>Titel</th>
                     <th style={{ padding: "6px 8px" }}>Datum</th>
+                    {mitNummer && <th style={{ padding: "6px 8px" }}>Buchungsnummer</th>}
+                    {mitPromo && <th style={{ padding: "6px 8px" }}>Promocode</th>}
                     <th style={{ padding: "6px 8px", textAlign: "right" }}>Wert</th>
                     <th style={{ padding: "6px 8px" }}>Land</th>
                     <th style={{ padding: "6px 8px" }}>Quelle</th>
@@ -1017,14 +1023,17 @@ export function ConvDashboard({ selectedClient, dateRange, appScope = null }) {
                 <tbody>
                   {convRowsFiltered.length === 0 && (
                     <tr>
-                      <td colSpan={7} style={{ padding: "12px 8px", color: C.textDim }}>
+                      <td
+                        colSpan={7 + (mitNummer ? 1 : 0) + (mitPromo ? 1 : 0)}
+                        style={{ padding: "12px 8px", color: C.textDim }}
+                      >
                         Keine {convFilter === "purchase" ? "Purchase-Conversions" : "Lead-Anfragen"}{" "}
                         aus {includeAiConv ? "organischer oder KI-Quelle" : "organischer Quelle"} im
                         Zeitraum.
                       </td>
                     </tr>
                   )}
-                  {convRowsFiltered.slice(0, 60).map((r, i) => (
+                  {convRowsFiltered.map((r, i) => (
                     <tr key={i} style={{ borderTop: `1px solid ${C.border}` }}>
                       <td style={{ padding: "6px 8px", color: C.text, fontWeight: 600 }}>
                         {convNames[r.eventName] || r.description}
@@ -1034,6 +1043,16 @@ export function ConvDashboard({ selectedClient, dateRange, appScope = null }) {
                           ? `${r.date.slice(6, 8)}.${r.date.slice(4, 6)}.${r.date.slice(0, 4)}`
                           : r.date}
                       </td>
+                      {mitNummer && (
+                        <td style={{ padding: "6px 8px", color: C.textMuted }}>
+                          {r.transactionId || "—"}
+                        </td>
+                      )}
+                      {mitPromo && (
+                        <td style={{ padding: "6px 8px", color: C.text, fontWeight: 600 }}>
+                          {r.coupon || "—"}
+                        </td>
+                      )}
                       <td style={{ padding: "6px 8px", textAlign: "right" }}>
                         {r.value > 0 ? `${Math.round(r.value).toLocaleString("de-CH")} CHF` : "—"}
                       </td>
@@ -1090,7 +1109,6 @@ export function ConvDashboard({ selectedClient, dateRange, appScope = null }) {
           </div>
         </div>
       )}
-      {promo && <ConvPromoBuchungen key={selectedClient?.id} promo={promo} />}
       {/* B5c: Mess-Hygiene-Fussnote (immer sichtbar) */}
       <div style={{ fontSize: 11, color: C.textDim }}>
         Gemessene Werte — je nach Cookie-Einwilligung untererfasst.
