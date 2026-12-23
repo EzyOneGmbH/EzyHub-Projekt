@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState, type ReactNode } from "react";
-import { Block, Chip, Feld, HAARLINIE, Hinweis, Knopf, P, api, eingabe } from "@/ezy/BlogUi";
+import { Block, Chip, Feld, Hinweis, Knopf } from "@/ezy/BlogUi";
+import { HAARLINIE, P, api, eingabe } from "@/ezy/blogBasis";
 import { BILDSTILE, SPRACHEN, TONALITAETEN } from "@/ezy/data/blogAutopilot";
 
 // Blog-Tab «Einstellungen»: was der Autopilot über das Unternehmen weiss und

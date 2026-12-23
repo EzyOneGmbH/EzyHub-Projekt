@@ -1,17 +1,19 @@
 import { useEffect, useMemo, useState } from "react";
 import {
-  ARTIKELTYP_TEXT,
   Block,
   Feld,
   FilterChip,
-  HAARLINIE,
   Hinweis,
   Knopf,
-  MODUS_TEXT,
-  P,
   Schwierigkeit,
   Segmente,
   StatusMarke,
+} from "@/ezy/BlogUi";
+import {
+  ARTIKELTYP_TEXT,
+  HAARLINIE,
+  MODUS_TEXT,
+  P,
   api,
   artikelStatus,
   datumText,
@@ -21,7 +23,7 @@ import {
   plusTage,
   zahl,
   type Eintrag,
-} from "@/ezy/BlogUi";
+} from "@/ezy/blogBasis";
 
 // Blog-Tab «Kalender»: vier Wochen als Tabelle oder Raster, mit Suche und
 // Statusfilter. Artikel und freigegebene Themen ohne Artikel.

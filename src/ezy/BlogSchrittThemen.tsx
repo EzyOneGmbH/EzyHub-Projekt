@@ -1,18 +1,8 @@
 // Blog-Autopilot Onboarding Schritt 7 (Themenplan, KI-Audit) und Schritt 8
 // (Start). Kein Artikel vor der Themenplan-Freigabe (Kap. 6A).
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import {
-  api,
-  blogZurueck,
-  Fuss,
-  Hinweis,
-  Karte,
-  Knopf,
-  P,
-  Titel,
-  eingabe,
-  type Ctx,
-} from "@/ezy/BlogUi";
+import { Fuss, Hinweis, Karte, Knopf, Titel } from "@/ezy/BlogUi";
+import { api, blogZurueck, P, eingabe, type Ctx } from "@/ezy/blogBasis";
 import BlogPlanEingabe from "@/ezy/BlogPlanEingabe";
 import { blogEingerichtet } from "@/ezy/data/blogAutopilot";
 
@@ -91,7 +81,7 @@ export function BlogSchrittThemenplan({ c }: { c: Ctx }) {
     );
   }, [daten?.opportunities]);
 
-  const opps: any[] = daten?.opportunities ?? [];
+  const opps = useMemo<any[]>(() => daten?.opportunities ?? [], [daten?.opportunities]);
   const gruppen = useMemo(
     () =>
       REIHE.map((k) => ({ k, liste: opps.filter((o) => o.category === k) })).filter(
@@ -591,7 +581,11 @@ export function BlogSchrittStart({ c }: { c: Ctx }) {
             {schreibt !== null ? "Wird geschrieben…" : "Ersten Artikel jetzt schreiben"}
           </Knopf>
           <Knopf onClick={() => void start()} disabled={busy}>
-            {busy ? "Startet…" : eingerichtet || schreibt !== null ? "Zum Blog" : "Autopilot starten"}
+            {busy
+              ? "Startet…"
+              : eingerichtet || schreibt !== null
+                ? "Zum Blog"
+                : "Autopilot starten"}
           </Knopf>
         </div>
       </div>

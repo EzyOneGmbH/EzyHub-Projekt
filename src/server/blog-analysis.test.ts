@@ -88,7 +88,7 @@ const SEITE = (titel: string, body: string) =>
 <a href="/spenden/">Jetzt spenden</a> <a href="https://raisenow.example/donate">Spenden</a>
 <a href="/projekte/">Projekte</a></body></html>`;
 
-let claudeAufrufe: any[] = [];
+const claudeAufrufe: any[] = [];
 let offline = false;
 const PROFIL = {
   name: "Faith in Humanity",
