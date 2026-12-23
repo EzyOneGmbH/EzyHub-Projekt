@@ -13,7 +13,7 @@ import {
   ladeChatgptAdsJeKanal,
   type ConvBreakdown,
 } from "@/lib/convEvents";
-import { ladePromoBuchungen } from "@/lib/promoBuchungen";
+import { kaeufeEinzeln, ladeKaufZeilen } from "@/lib/kaufZeilen";
 import { createClient } from "@supabase/supabase-js";
 import { supabaseAdmin } from "@/integrations/supabase/client.server";
 import { getGoogleAccessToken } from "@/server/google-tokens.server";
@@ -332,8 +332,11 @@ export const Route = createFileRoute("/api/google/ga4-conversions")({
             }
           }
 
-          // Buchungen mit Promocode (23.12.2026), nur bei Kunden mit Buchungen.
-          const promo = purchases > 0 ? await ladePromoBuchungen(callGa4, dateRanges) : null;
+          // Je Buchung eine Zeile mit Nummer und Promocode (23.12.2026).
+          const zeilen = kaeufeEinzeln(
+            rows.slice(0, 200),
+            purchases > 0 ? await ladeKaufZeilen(callGa4, dateRanges) : null,
+          );
 
           const result = {
             days: zr.days,
@@ -341,12 +344,11 @@ export const Route = createFileRoute("/api/google/ga4-conversions")({
             breakdown,
             ...(breakdownByChannel ? { breakdownByChannel } : {}),
             events: events.slice(0, 25),
-            rows: rows.slice(0, 200),
+            rows: zeilen.slice(0, 1000),
             revenue,
             purchases,
             series,
             channels,
-            ...(promo?.buchungen.length ? { promo } : {}),
             coverage: cov.coverage(),
           };
 

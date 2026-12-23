@@ -352,6 +352,8 @@ export function ga4ConversionsFromResult(result: any): {
     channel?: string; // sessionDefaultChannelGroup (seit 31.08.; alte Snapshots ohne)
     count: number;
     value: number;
+    transactionId?: string; // Käufe je Buchung (seit 23.12.2026)
+    coupon?: string; // Promocode der Buchung
   }>;
   revenue: number;
   purchases: number;

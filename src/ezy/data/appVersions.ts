@@ -16,8 +16,13 @@ export type AppVersionInfo = {
 export const APP_VERSIONS: Record<string, AppVersionInfo> = {
   // EzyRank (SEO)
   seo: {
-    version: "2.7.14",
+    version: "2.7.15",
     changelog: [
+      {
+        version: "2.7.15",
+        date: "2026-12-23",
+        note: "Conversions: Die Liste der organischen Conversions zeigt jede Buchung einzeln, mit Buchungsnummer und Promocode, und lässt sich auf Buchungen mit Promocode filtern. Die separate Karte «Buchungen mit Promocode» entfällt",
+      },
       {
         version: "2.7.14",
         date: "2026-12-23",
@@ -323,8 +328,13 @@ export const APP_VERSIONS: Record<string, AppVersionInfo> = {
   },
   // EzyAI (KI-Sichtbarkeit)
   geo: {
-    version: "1.40.3",
+    version: "1.40.4",
     changelog: [
+      {
+        version: "1.40.4",
+        date: "2026-12-23",
+        note: "Conversions: Die Liste der Conversions zeigt jede Buchung einzeln, mit Buchungsnummer und Promocode",
+      },
       {
         version: "1.40.3",
         date: "2026-12-03",
