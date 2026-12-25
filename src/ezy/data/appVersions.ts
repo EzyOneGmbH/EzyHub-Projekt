@@ -16,8 +16,13 @@ export type AppVersionInfo = {
 export const APP_VERSIONS: Record<string, AppVersionInfo> = {
   // EzyRank (SEO)
   seo: {
-    version: "2.7.15",
+    version: "2.7.16",
     changelog: [
+      {
+        version: "2.7.16",
+        date: "2026-12-25",
+        note: "Conversions: Die Kachel «Generated» lässt sich umschalten zwischen allen Buchungen, Buchungen mit Promocode und Buchungen ohne Promocode",
+      },
       {
         version: "2.7.15",
         date: "2026-12-23",
@@ -328,8 +333,13 @@ export const APP_VERSIONS: Record<string, AppVersionInfo> = {
   },
   // EzyAI (KI-Sichtbarkeit)
   geo: {
-    version: "1.40.4",
+    version: "1.40.5",
     changelog: [
+      {
+        version: "1.40.5",
+        date: "2026-12-25",
+        note: "Conversions: Die Kachel «Generated» lässt sich umschalten zwischen allen Buchungen, Buchungen mit Promocode und Buchungen ohne Promocode",
+      },
       {
         version: "1.40.4",
         date: "2026-12-23",

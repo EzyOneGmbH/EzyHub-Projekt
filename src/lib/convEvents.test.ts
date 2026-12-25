@@ -7,6 +7,7 @@ import {
   kaufZaehler,
   kanaeleKaeufeBereinigt,
   breakdownJeKanal,
+  generatedNachPromo,
   generatedUmsatz,
   isFunnelEvent,
   organischerBreakdown,
@@ -52,6 +53,31 @@ describe("generatedUmsatz", () => {
       umsatz: 0,
       organisch: true,
     });
+  });
+});
+
+describe("generatedNachPromo", () => {
+  const rows = [
+    { channel: "Organic Search", coupon: "APBB", value: 300 },
+    { channel: "Organic Search", value: 700 },
+    { channel: "AI Assistant", coupon: "APBB", value: 50 },
+    { channel: "Paid Search", coupon: "APBB", value: 900 },
+  ];
+  it("EzyRank: nur organische Buchungen, Summe ergibt die Kachel", () => {
+    expect(generatedNachPromo(rows, false, { umsatz: 1000, organisch: true })).toEqual({
+      mit: 300,
+      ohne: 700,
+    });
+  });
+  it("EzyAI zählt AI Assistant mit, ohne Kanal-Split zählen alle Kanäle", () => {
+    expect(generatedNachPromo(rows, true, { umsatz: 1050, organisch: true })?.mit).toBe(350);
+    expect(generatedNachPromo(rows, false, { umsatz: 1950, organisch: false })?.mit).toBe(1250);
+  });
+  it("ohne Promocode kein Schalter, «ohne» nie negativ", () => {
+    expect(generatedNachPromo([rows[1], rows[3]], false, { umsatz: 700, organisch: true })).toBe(
+      null,
+    );
+    expect(generatedNachPromo(rows, false, { umsatz: 299, organisch: true })?.ohne).toBe(0);
   });
 });
 

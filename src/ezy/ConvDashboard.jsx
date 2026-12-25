@@ -15,6 +15,7 @@ import { isAiConvSource } from "@/ezy/data/aiSources";
 import {
   ohneWertloseKaeufe,
   convBucketVon,
+  generatedNachPromo,
   generatedUmsatz,
   isFunnelEvent,
   isKaufEvent,
@@ -115,6 +116,8 @@ export function ConvDashboard({ selectedClient, dateRange, appScope = null }) {
   // Kauf-/Checkout-Events, Lead-Anfragen = alles Übrige (Formulare, Lead-,
   // Telefon-/Mail-/Maps-Events). Klassifiziert am rohen GA4-eventName.
   const [convFilterWahl, setConvFilter] = useState("alle");
+  // Schalter in der Kachel «Generated»: alle | mit | ohne Promocode (25.12.2026).
+  const [promoWahl, setPromoWahl] = useState("alle");
   // Funnel-Schritte (begin_checkout, add_to_cart …) sind keine Käufe
   // (01.10.2026, Morosani: begin_checkout zählte als Purchase).
   // Zählregeln zentral (02.10.2026): Ticket-«Kaufen»-Klicks, booking_request
@@ -306,6 +309,12 @@ export function ConvDashboard({ selectedClient, dateRange, appScope = null }) {
       ? "Generated (organisch & KI)"
       : "Generated (organisch)"
     : "Generated (alle Kanäle)";
+  const nachPromo = generatedNachPromo(conv?.rows, includeAiConv, {
+    umsatz: generatedRevenue,
+    organisch: generatedOrganisch,
+  });
+  const promoAktiv = nachPromo ? promoWahl : "alle";
+  const generatedAnzeige = promoAktiv === "alle" ? generatedRevenue : nachPromo[promoAktiv];
   const sessions = Number(ga4?.sessions || 0);
   const totalUsers = Number(ga4?.totalUsers || 0);
   const engagedSessions = Number(ga4?.engagedSessions || 0);
@@ -464,21 +473,51 @@ export function ConvDashboard({ selectedClient, dateRange, appScope = null }) {
               icon={DollarSign}
               label={generatedLabel}
               value={
-                generatedRevenue > 0
-                  ? `${Math.round(generatedRevenue).toLocaleString("de-CH")} CHF`
+                generatedAnzeige > 0
+                  ? `${Math.round(generatedAnzeige).toLocaleString("de-CH")} CHF`
                   : "—"
               }
               // Vergleich gibt es nur als Gesamtumsatz — beim organischen
               // Wert kein Delta statt eines Vergleichs mit falscher Basis.
-              change={generatedOrganisch ? undefined : dRevenue}
+              change={generatedOrganisch || promoAktiv !== "alle" ? undefined : dRevenue}
               compareValue={
-                !generatedOrganisch && cmp("totalRevenue") !== undefined
+                !generatedOrganisch && promoAktiv === "alle" && cmp("totalRevenue") !== undefined
                   ? `${Math.round(cmp("totalRevenue")).toLocaleString("de-CH")} CHF`
                   : undefined
               }
               compareLabel={cmpName}
               color={C.pink}
-            />
+            >
+              {nachPromo && (
+                <div style={{ display: "flex", flexWrap: "wrap", gap: 6, marginTop: 10 }}>
+                  {[
+                    ["alle", "Alle"],
+                    ["mit", "Mit Promo"],
+                    ["ohne", "Ohne Promo"],
+                  ].map(([key, label]) => (
+                    <button
+                      key={key}
+                      type="button"
+                      aria-pressed={promoAktiv === key}
+                      onClick={() => setPromoWahl(key)}
+                      style={{
+                        fontSize: 11.5,
+                        fontWeight: 600,
+                        padding: "4px 10px",
+                        borderRadius: 999,
+                        cursor: "pointer",
+                        whiteSpace: "nowrap",
+                        border: `1px solid ${promoAktiv === key ? C.accent : C.border}`,
+                        background: promoAktiv === key ? `${C.accent}22` : "transparent",
+                        color: promoAktiv === key ? C.accent : C.textMuted,
+                      }}
+                    >
+                      {label}
+                    </button>
+                  ))}
+                </div>
+              )}
+            </KpiCard>
           )}
           {clicksMode && (
             <KpiCard
