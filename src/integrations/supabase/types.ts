@@ -14,6 +14,22 @@ export type Database = {
   }
   public: {
     Tables: {
+      _import_sql_staging: {
+        Row: {
+          body: string
+          id: number
+        }
+        ComputedFields: never
+        Insert: {
+          body: string
+          id: number
+        }
+        Update: {
+          body?: string
+          id?: number
+        }
+        Relationships: []
+      }
       admin_audit_log: {
         Row: {
           action: string
