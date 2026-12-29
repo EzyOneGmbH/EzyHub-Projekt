@@ -864,8 +864,13 @@ export const APP_VERSIONS: Record<string, AppVersionInfo> = {
   },
   // Admin
   admin: {
-    version: "1.2.0",
+    version: "1.3.0",
     changelog: [
+      {
+        version: "1.3.0",
+        date: "2026-12-29",
+        note: "Blog-Übersicht: alle Blog-Projekte mit Kennzahlen, Pipeline, Terminen und Stand je Kunde",
+      },
       {
         version: "1.2.0",
         date: "2026-08-17",

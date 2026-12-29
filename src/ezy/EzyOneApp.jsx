@@ -169,6 +169,8 @@ const ClientsPage = lazyTeil(() => import("./AdminClients"), "ClientsPage");
 const MatrixPage = lazyTeil(() => import("./AdminClients"), "MatrixPage");
 // Kunden-Zugriff (14.09.): alle Kunden-Accounts (Portal, Rolle viewer) — nicht mehr im Team.
 const KundenZugriffPage = lazyTeil(() => import("./KundenZugriffPage"), "KundenZugriffPage");
+// Blog-Übersicht (29.12.2026): alle Blog-Projekte auf einer Seite, nur owner/admin.
+const BlogUebersichtPage = lazyTeil(() => import("./AdminBlogUebersicht"), "BlogUebersichtPage");
 const SettingsPage = lazyTeil(() => import("./AdminSettings"), "SettingsPage");
 const AdsDashboard = lazyTeil(() => import("./AdsDashboardModule"), "AdsDashboard");
 const ContentPage = lazyTeil(() => import("./ContentModule"), "ContentPage");
@@ -6731,6 +6733,8 @@ const NAV = [
   // Kunden-Zugriff (14.09.): Kunden-Accounts (Portal) gesammelt, nur owner/admin.
   { id: "kunden-zugriff", label: "Kunden-Zugriff", icon: UserCheck },
   { id: "matrix", label: "Zugriffs-Matrix", icon: Key }, // nur owner/admin (Admin-Umbau 06.08.)
+  // Blog-Übersicht (29.12.2026): ersetzt das Sheet «SEO Blog Overview», nur owner/admin.
+  { id: "blog-uebersicht", label: "Blog-Übersicht", icon: FileText },
   { id: "settings", label: "Einstellungen", icon: Settings },
 ];
 
@@ -6767,6 +6771,7 @@ function App({ appScope = null }) {
               n.id !== "reports" &&
               ((n.id !== "team" &&
                 n.id !== "kunden-zugriff" &&
+                n.id !== "blog-uebersicht" &&
                 n.id !== "settings" &&
                 n.id !== "matrix") ||
                 isOrgAdmin) &&
@@ -6926,7 +6931,11 @@ function App({ appScope = null }) {
   useEffect(() => {
     if (
       !isOrgAdmin &&
-      (page === "settings" || page === "team" || page === "kunden-zugriff" || page === "matrix")
+      (page === "settings" ||
+        page === "team" ||
+        page === "kunden-zugriff" ||
+        page === "matrix" ||
+        page === "blog-uebersicht")
     )
       setPage("dashboard");
   }, [isOrgAdmin, page]);
@@ -8063,6 +8072,7 @@ function App({ appScope = null }) {
               {isOrgAdmin && page === "team" && <TeamPage clients={clients} />}
               {isOrgAdmin && page === "kunden-zugriff" && <KundenZugriffPage clients={clients} />}
               {isOrgAdmin && page === "matrix" && <MatrixPage clients={clients} />}
+              {isOrgAdmin && page === "blog-uebersicht" && <BlogUebersichtPage />}
               {isOrgAdmin && page === "settings" && (
                 <SettingsPage
                   tools={tools}
