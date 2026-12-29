@@ -20,6 +20,7 @@ const {
   slugify,
   versionAb,
   waehleKategorie,
+  waehleStilVorbilder,
   zaehleCta,
   bereinigeHtml,
   entwurfPrompt,
@@ -412,6 +413,42 @@ describe("Modus, Kategorie, Helfer", () => {
     expect(vorschlag).not.toContain(FAQ_REGELN[0]);
     expect(FAQ_REGELN.join(" ")).not.toContain("ß");
     expect(FAQ_REGELN.join(" ")).toContain("keine Links");
+  });
+
+  it("Stilvorbilder: neueste ausführliche Artikel vor kurzen Meldungen, Original ausgenommen", () => {
+    const post = (slug: string, n: number) => ({
+      link: `https://beispiel.ch/${slug}/`,
+      title: { rendered: slug },
+      content: { rendered: `<p>${"Wort ".repeat(n)}</p>` },
+    });
+    const posts = [post("news", 300), post("a", 1500), post("b", 2000), post("c", 950)];
+    const slugs = (v: Array<{ titel: string }>) => v.map((x) => x.titel);
+    expect(slugs(waehleStilVorbilder([...posts, post("d", 1200)]))).toEqual(["a", "b", "c"]);
+    expect(slugs(waehleStilVorbilder(posts, "https://www.beispiel.ch/a"))).toEqual(["b", "c"]);
+    expect(slugs(waehleStilVorbilder([post("news", 300), post("kurz", 50)]))).toEqual(["news"]);
+    expect(waehleStilVorbilder([])).toEqual([]);
+    const bau = post("bau", 1000);
+    bau.content.rendered = `[vc_row][vc_column_text css=“x“]${bau.content.rendered}[/vc_column_text] Preis [1]`;
+    const text = waehleStilVorbilder([bau])[0].text;
+    expect(text.startsWith("Wort Wort")).toBe(true);
+    expect(text).not.toContain("vc_");
+    expect(text.endsWith("Preis [1]")).toBe(true);
+    expect(waehleStilVorbilder([post("a", 5000)])[0].text.length).toBeLessThanOrEqual(7000);
+  });
+
+  it("Stilvorbilder stehen im Schreibauftrag, nicht bei Seitenvorschlägen und nur wenn vorhanden", () => {
+    const p = { domain: "beispiel.ch", language: "de-CH" };
+    const stilvorbilder = [{ url: "https://beispiel.ch/a/", titel: "A", text: "Vorbildtext" }];
+    const mit = entwurfPrompt(p, { ...BRIEF, stilvorbilder }, []);
+    expect(mit).toContain("### Vorbild: A (https://beispiel.ch/a/)\nVorbildtext");
+    expect(mit).toContain("keine Quelle für Fakten");
+    expect(entwurfPrompt(p, BRIEF, [])).not.toContain("Stilvorbilder");
+    const vorschlag = entwurfPrompt(
+      p,
+      { ...BRIEF, stilvorbilder, modus: "vorschlag", original_url: "https://beispiel.ch/x" },
+      [],
+    );
+    expect(vorschlag).not.toContain("Vorbildtext");
   });
 
   it("Kundenabschnitt: gebündelt nach den Kriterien, keine Hintergrundstatistik", () => {
