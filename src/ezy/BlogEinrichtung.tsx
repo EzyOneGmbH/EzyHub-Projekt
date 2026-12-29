@@ -15,23 +15,8 @@ import {
 } from "@/ezy/data/blogAutopilot";
 import { BlogSchrittVerbindungen } from "@/ezy/BlogSchrittVerbindungen";
 import { BlogSchrittThemenplan, BlogSchrittStart } from "@/ezy/BlogSchrittThemen";
-import {
-  Chip,
-  type Ctx,
-  Favicon,
-  Feld,
-  Fuss,
-  Hinweis,
-  Karte,
-  Knopf,
-  type Kunde,
-  P,
-  Titel,
-  api,
-  blogHeim,
-  domainVon,
-  eingabe,
-} from "@/ezy/BlogUi";
+import { Chip, Favicon, Feld, Fuss, Hinweis, Karte, Knopf, Titel } from "@/ezy/BlogUi";
+import { type Ctx, type Kunde, P, api, blogHeim, domainVon, eingabe } from "@/ezy/blogBasis";
 
 const SCHRITTE = 8;
 
@@ -102,11 +87,14 @@ export default function BlogEinrichtung({
   }, [ladeProjekt]);
 
   // Analyse-Ergebnis für die Vorbefüllung der Schritte 3–5
+  const analyseId = project?.analysis?.id;
+  const analyseStatus = project?.analysis?.status;
   useEffect(() => {
-    const a = project?.analysis;
-    if (!a?.id || a.status !== "done") return;
-    void api(`/api/blog/analysis/${a.id}`).then((r) => setErgebnis(r.json?.run?.result ?? null));
-  }, [project?.analysis?.id, project?.analysis?.status]);
+    if (!analyseId || analyseStatus !== "done") return;
+    void api(`/api/blog/analysis/${analyseId}`).then((r) =>
+      setErgebnis(r.json?.run?.result ?? null),
+    );
+  }, [analyseId, analyseStatus]);
 
   // Wiedereinstieg: nie weiter als der letzte offene Schritt
   useEffect(() => {
@@ -291,8 +279,8 @@ function KundenWahl({
                 : k.projekt?.status === "paused"
                   ? " (Automatik aus)"
                   : k.projekt
-                  ? ` (Schritt ${k.projekt.onboarding_step})`
-                  : ""}
+                    ? ` (Schritt ${k.projekt.onboarding_step})`
+                    : ""}
             </option>
           ))}
         </select>
@@ -767,7 +755,7 @@ export function Schalter({
 // ── Schritt 4 · Zielgruppe und Mitbewerber ─────────────────────────────────
 
 function Schritt4({ c }: { c: Ctx }) {
-  const e = c.ergebnis ?? {};
+  const e = useMemo(() => c.ergebnis ?? {}, [c.ergebnis]);
   const start = vorbelegt<string[]>(c, 4, c.project.audiences ?? [], e.audiences, leerListe);
   const [audiences, setAudiences] = useState<string[]>(start.length ? start : [""]);
   const [comps, setComps] = useState<any[] | null>(null);

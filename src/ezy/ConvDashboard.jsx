@@ -15,6 +15,9 @@ import { isAiConvSource } from "@/ezy/data/aiSources";
 import {
   ohneWertloseKaeufe,
   convBucketVon,
+  conversionStandardName,
+  conversionUebersicht,
+  generatedNachPromo,
   generatedUmsatz,
   isFunnelEvent,
   isKaufEvent,
@@ -89,9 +92,12 @@ export function ConvDashboard({ selectedClient, dateRange, appScope = null }) {
   // Menschen vergebener Anzeigename; ausgelöste Conversions erscheinen in
   // beiden Tabellen unter diesem Namen. Fehler bleiben still (Overlay leer).
   const [convNames, setConvNames] = useState({});
+  // Im Admin Center auf «zählt nicht» gestellte Ereignisse (29.12.2026).
+  const [ignorierteEvents, setIgnorierteEvents] = useState(() => new Set());
   useEffect(() => {
     let alive = true;
     setConvNames({});
+    setIgnorierteEvents(new Set());
     if (!selectedClient?.id) return undefined;
     (async () => {
       try {
@@ -99,6 +105,8 @@ export function ConvDashboard({ selectedClient, dateRange, appScope = null }) {
         const j = await r.json();
         if (!alive || !j.ok) return;
         const map = {};
+        for (const x of j.eventNamen || []) if (x.label) map[x.event_name] = x.label;
+        setIgnorierteEvents(new Set(j.ignorierteEvents || []));
         for (const cand of j.candidates || [])
           if (cand.ga4_destination_event && cand.display_name)
             map[cand.ga4_destination_event] = cand.display_name;
@@ -114,7 +122,9 @@ export function ConvDashboard({ selectedClient, dateRange, appScope = null }) {
   // Filter-Tabs der Conversion-Liste (User-Wunsch 2026-07-19): Purchase =
   // Kauf-/Checkout-Events, Lead-Anfragen = alles Übrige (Formulare, Lead-,
   // Telefon-/Mail-/Maps-Events). Klassifiziert am rohen GA4-eventName.
-  const [convFilter, setConvFilter] = useState("alle");
+  const [convFilterWahl, setConvFilter] = useState("alle");
+  // Schalter in der Kachel «Generated»: alle | mit | ohne Promocode (25.12.2026).
+  const [promoWahl, setPromoWahl] = useState("alle");
   // Funnel-Schritte (begin_checkout, add_to_cart …) sind keine Käufe
   // (01.10.2026, Morosani: begin_checkout zählte als Purchase).
   // Zählregeln zentral (02.10.2026): Ticket-«Kaufen»-Klicks, booking_request
@@ -133,6 +143,7 @@ export function ConvDashboard({ selectedClient, dateRange, appScope = null }) {
       ohneWertloseKaeufe(conv?.rows || []).filter((r) => {
         // Funnel-Schritte nie in der Conversion-Liste (auch alte Snapshots).
         if (isFunnelEvent(r.eventName)) return false;
+        if (ignorierteEvents.has(r.eventName)) return false;
         // Zählregeln (02.10.2026) auch auf ältere Snapshots anwenden.
         if (!convBucketVon(r.eventName) && !isKaufEvent(r.eventName)) return false;
         if (r.channel == null) {
@@ -147,9 +158,26 @@ export function ConvDashboard({ selectedClient, dateRange, appScope = null }) {
           includeAiConv && isAiConvSource(r.source) && !/^paid|display|cross-network/i.test(ch)
         );
       }),
-    [conv?.rows, includeAiConv],
+    [conv?.rows, includeAiConv, ignorierteEvents],
   );
+  // Eine Zeile je Conversion, organisch und alle Kanäle (29.12.2026).
+  const uebersicht = useMemo(
+    () =>
+      conversionUebersicht({
+        eventsJeKanal: conv?.eventsJeKanal,
+        rows: conv?.rows,
+        mitKi: includeAiConv,
+        ignoriert: ignorierteEvents,
+        umgeordnet: umgeordnet,
+      }),
+    [conv?.eventsJeKanal, conv?.rows, includeAiConv, ignorierteEvents, umgeordnet],
+  );
+  // Buchungsnummer und Promocode (23.12.2026): Spalten nur, wenn Werte da sind.
+  const mitNummer = convRowsOrganic.some((r) => r.transactionId);
+  const mitPromo = convRowsOrganic.some((r) => r.coupon);
+  const convFilter = convFilterWahl === "promo" && !mitPromo ? "alle" : convFilterWahl;
   const convRowsFiltered = useMemo(() => {
+    if (convFilter === "promo") return convRowsOrganic.filter((r) => r.coupon);
     if (convFilter === "purchase") return convRowsOrganic.filter(isPurchaseEvent);
     if (convFilter === "lead") return convRowsOrganic.filter((r) => !isPurchaseEvent(r));
     return convRowsOrganic;
@@ -301,6 +329,12 @@ export function ConvDashboard({ selectedClient, dateRange, appScope = null }) {
       ? "Generated (organisch & KI)"
       : "Generated (organisch)"
     : "Generated (alle Kanäle)";
+  const nachPromo = generatedNachPromo(conv?.rows, includeAiConv, {
+    umsatz: generatedRevenue,
+    organisch: generatedOrganisch,
+  });
+  const promoAktiv = nachPromo ? promoWahl : "alle";
+  const generatedAnzeige = promoAktiv === "alle" ? generatedRevenue : nachPromo[promoAktiv];
   const sessions = Number(ga4?.sessions || 0);
   const totalUsers = Number(ga4?.totalUsers || 0);
   const engagedSessions = Number(ga4?.engagedSessions || 0);
@@ -459,21 +493,51 @@ export function ConvDashboard({ selectedClient, dateRange, appScope = null }) {
               icon={DollarSign}
               label={generatedLabel}
               value={
-                generatedRevenue > 0
-                  ? `${Math.round(generatedRevenue).toLocaleString("de-CH")} CHF`
+                generatedAnzeige > 0
+                  ? `${Math.round(generatedAnzeige).toLocaleString("de-CH")} CHF`
                   : "—"
               }
               // Vergleich gibt es nur als Gesamtumsatz — beim organischen
               // Wert kein Delta statt eines Vergleichs mit falscher Basis.
-              change={generatedOrganisch ? undefined : dRevenue}
+              change={generatedOrganisch || promoAktiv !== "alle" ? undefined : dRevenue}
               compareValue={
-                !generatedOrganisch && cmp("totalRevenue") !== undefined
+                !generatedOrganisch && promoAktiv === "alle" && cmp("totalRevenue") !== undefined
                   ? `${Math.round(cmp("totalRevenue")).toLocaleString("de-CH")} CHF`
                   : undefined
               }
               compareLabel={cmpName}
               color={C.pink}
-            />
+            >
+              {nachPromo && (
+                <div style={{ display: "flex", flexWrap: "wrap", gap: 6, marginTop: 10 }}>
+                  {[
+                    ["alle", "Alle"],
+                    ["mit", "Mit Promo"],
+                    ["ohne", "Ohne Promo"],
+                  ].map(([key, label]) => (
+                    <button
+                      key={key}
+                      type="button"
+                      aria-pressed={promoAktiv === key}
+                      onClick={() => setPromoWahl(key)}
+                      style={{
+                        fontSize: 11.5,
+                        fontWeight: 600,
+                        padding: "4px 10px",
+                        borderRadius: 999,
+                        cursor: "pointer",
+                        whiteSpace: "nowrap",
+                        border: `1px solid ${promoAktiv === key ? C.accent : C.border}`,
+                        background: promoAktiv === key ? `${C.accent}22` : "transparent",
+                        color: promoAktiv === key ? C.accent : C.textMuted,
+                      }}
+                    >
+                      {label}
+                    </button>
+                  ))}
+                </div>
+              )}
+            </KpiCard>
           )}
           {clicksMode && (
             <KpiCard
@@ -928,6 +992,50 @@ export function ConvDashboard({ selectedClient, dateRange, appScope = null }) {
           )}
         </div>
       )}
+      {uebersicht && uebersicht.length > 0 && (
+        <div
+          style={{
+            background: C.card,
+            border: `1px solid ${C.border}`,
+            borderRadius: 14,
+            padding: 16,
+          }}
+        >
+          <div style={{ fontSize: 13, fontWeight: 600, marginBottom: 12, color: C.textMuted }}>
+            Conversions im Überblick
+          </div>
+          <div style={{ overflowX: "auto", WebkitOverflowScrolling: "touch" }}>
+            <table
+              style={{ width: "100%", minWidth: 360, borderCollapse: "collapse", fontSize: 13 }}
+            >
+              <thead>
+                <tr style={{ color: C.textDim, textAlign: "left" }}>
+                  <th style={{ padding: "6px 8px" }}>Conversion</th>
+                  <th style={{ padding: "6px 8px", textAlign: "right" }}>
+                    {includeAiConv ? "Organisch & KI" : "Organisch"}
+                  </th>
+                  <th style={{ padding: "6px 8px", textAlign: "right" }}>Alle Kanäle</th>
+                </tr>
+              </thead>
+              <tbody>
+                {uebersicht.map((z) => (
+                  <tr key={z.eventName} style={{ borderTop: `1px solid ${C.border}` }}>
+                    <td style={{ padding: "6px 8px", color: C.text, fontWeight: 600 }}>
+                      {convNames[z.eventName] || conversionStandardName(z.eventName)}
+                    </td>
+                    <td style={{ padding: "6px 8px", textAlign: "right" }}>
+                      {z.organisch.toLocaleString("de-CH")}
+                    </td>
+                    <td style={{ padding: "6px 8px", textAlign: "right", color: C.textMuted }}>
+                      {z.alle.toLocaleString("de-CH")}
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      )}
       {conv && (conv.rows.length > 0 || conv.events.length > 0) && (
         <div
           style={{
@@ -966,6 +1074,9 @@ export function ConvDashboard({ selectedClient, dateRange, appScope = null }) {
                   ["alle", "Alle", sum(base)],
                   ["purchase", "Purchase", sum(purch)],
                   ["lead", "Lead-Anfragen", sum(leads)],
+                  ...(mitPromo
+                    ? [["promo", "Mit Promocode", sum(base.filter((x) => x.coupon))]]
+                    : []),
                 ].map(([key, label, n]) => (
                   <button
                     key={key}
@@ -1003,6 +1114,8 @@ export function ConvDashboard({ selectedClient, dateRange, appScope = null }) {
                   <tr style={{ color: C.textDim, textAlign: "left" }}>
                     <th style={{ padding: "6px 8px" }}>Titel</th>
                     <th style={{ padding: "6px 8px" }}>Datum</th>
+                    {mitNummer && <th style={{ padding: "6px 8px" }}>Buchungsnummer</th>}
+                    {mitPromo && <th style={{ padding: "6px 8px" }}>Promocode</th>}
                     <th style={{ padding: "6px 8px", textAlign: "right" }}>Wert</th>
                     <th style={{ padding: "6px 8px" }}>Land</th>
                     <th style={{ padding: "6px 8px" }}>Quelle</th>
@@ -1013,14 +1126,17 @@ export function ConvDashboard({ selectedClient, dateRange, appScope = null }) {
                 <tbody>
                   {convRowsFiltered.length === 0 && (
                     <tr>
-                      <td colSpan={7} style={{ padding: "12px 8px", color: C.textDim }}>
+                      <td
+                        colSpan={7 + (mitNummer ? 1 : 0) + (mitPromo ? 1 : 0)}
+                        style={{ padding: "12px 8px", color: C.textDim }}
+                      >
                         Keine {convFilter === "purchase" ? "Purchase-Conversions" : "Lead-Anfragen"}{" "}
                         aus {includeAiConv ? "organischer oder KI-Quelle" : "organischer Quelle"} im
                         Zeitraum.
                       </td>
                     </tr>
                   )}
-                  {convRowsFiltered.slice(0, 60).map((r, i) => (
+                  {convRowsFiltered.map((r, i) => (
                     <tr key={i} style={{ borderTop: `1px solid ${C.border}` }}>
                       <td style={{ padding: "6px 8px", color: C.text, fontWeight: 600 }}>
                         {convNames[r.eventName] || r.description}
@@ -1030,6 +1146,16 @@ export function ConvDashboard({ selectedClient, dateRange, appScope = null }) {
                           ? `${r.date.slice(6, 8)}.${r.date.slice(4, 6)}.${r.date.slice(0, 4)}`
                           : r.date}
                       </td>
+                      {mitNummer && (
+                        <td style={{ padding: "6px 8px", color: C.textMuted }}>
+                          {r.transactionId || "—"}
+                        </td>
+                      )}
+                      {mitPromo && (
+                        <td style={{ padding: "6px 8px", color: C.text, fontWeight: 600 }}>
+                          {r.coupon || "—"}
+                        </td>
+                      )}
                       <td style={{ padding: "6px 8px", textAlign: "right" }}>
                         {r.value > 0 ? `${Math.round(r.value).toLocaleString("de-CH")} CHF` : "—"}
                       </td>

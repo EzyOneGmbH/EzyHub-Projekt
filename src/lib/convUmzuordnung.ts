@@ -78,13 +78,18 @@ export function umzuordnungAnwenden<T extends Record<string, unknown>>(
 
   for (const e of u.eintraege) {
     const tag = e.datum.replace(/-/g, "");
-    const quelle = rows.find(
+    const passend = rows.filter(
       (r) =>
         r.eventName === "purchase" &&
         r.date === tag &&
         gleich(r.channel, e.von) &&
         Number(r.count) > 0,
     );
+    // Seit 23.12.2026 je Buchung eine Zeile: zuerst die Nummer, dann der Betrag.
+    const quelle =
+      (e.nummer ? passend.find((r) => gleich(r.transactionId, e.nummer)) : undefined) ??
+      passend.find((r) => Math.abs(Number(r.value) - e.umsatz) < 1) ??
+      passend[0];
     const imZeitraum =
       range?.from && range?.to ? e.datum >= range.from && e.datum <= range.to : !!quelle;
     if (!imZeitraum) continue;
@@ -99,7 +104,7 @@ export function umzuordnungAnwenden<T extends Record<string, unknown>>(
         count: 1,
         value: e.umsatz,
         umgeordnet: true,
-        transactionId: e.nummer,
+        transactionId: e.nummer ?? quelle.transactionId,
       });
     }
     if (channels) {

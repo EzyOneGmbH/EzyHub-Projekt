@@ -3,7 +3,8 @@
 // einzelnes Thema. Die Themen gelten als freigegeben und werden am Termin
 // geschrieben.
 import { useMemo, useState } from "react";
-import { api, Feld, Hinweis, Karte, Knopf, P, eingabe } from "@/ezy/BlogUi";
+import { Feld, Hinweis, Karte, Knopf } from "@/ezy/BlogUi";
+import { api, P, eingabe } from "@/ezy/blogBasis";
 import { lesePlan, PLAN_MAX } from "@/ezy/blogPlan";
 
 const LEER = {

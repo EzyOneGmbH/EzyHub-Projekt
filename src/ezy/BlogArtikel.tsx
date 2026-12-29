@@ -1,19 +1,15 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { Feld, Hinweis, Karte, Knopf, StatusMarke } from "@/ezy/BlogUi";
 import {
-  Feld,
-  Hinweis,
-  Karte,
-  Knopf,
   MODUS_TEXT,
   P,
-  StatusMarke,
   api,
   blogZurueck,
   datumText,
   eingabe,
   tagLokal,
   zeitText,
-} from "@/ezy/BlogUi";
+} from "@/ezy/blogBasis";
 import { alsDokument, alsWxr, exportSlug, type ExportArtikel } from "@/ezy/blogExport";
 
 // Blog-Autopilot: «Artikel prüfen» (Kap. 6.5, 6.6, 9). Lesemodus mit markierten
@@ -1665,6 +1661,36 @@ export default function BlogArtikel({ id }: { id: string }) {
                 CTA-Blöcke im Text: {a.pruefung.cta ?? 0}
                 {(a.pruefung.cta ?? 0) === 0 ? " (keiner gefunden, bitte ansehen)" : ""}
               </div>
+              {Array.isArray(a.pruefung.stil) && (
+                <div style={klein}>
+                  <div style={{ fontWeight: 700 }}>
+                    Stil und Schreibweise:{" "}
+                    {a.pruefung.stil.length === 0
+                      ? "keine Befunde"
+                      : `${a.pruefung.stil.length} ${a.pruefung.stil.length === 1 ? "Befund" : "Befunde"}`}
+                  </div>
+                  {a.pruefung.lektorat?.stellen > 0 && (
+                    <div>
+                      Das Lektorat hat nach dem Entwurf {a.pruefung.lektorat.stellen}{" "}
+                      {a.pruefung.lektorat.stellen === 1 ? "Stelle" : "Stellen"} überarbeitet.
+                    </div>
+                  )}
+                  {a.pruefung.stil.length > 0 && (
+                    <ul style={{ margin: "4px 0 0", paddingLeft: 18 }}>
+                      {a.pruefung.stil.map(
+                        (b: { regel: string; text: string; stelle?: string }, i: number) => (
+                          <li key={i} style={{ overflowWrap: "anywhere" }}>
+                            <span style={{ fontWeight: 600 }}>{b.regel}:</span> {b.text}
+                            {b.stelle ? (
+                              <div style={{ fontStyle: "italic" }}>«{b.stelle}»</div>
+                            ) : null}
+                          </li>
+                        ),
+                      )}
+                    </ul>
+                  )}
+                </div>
+              )}
               {linksUnklar.length > 0 && (
                 <div style={klein}>
                   <div style={{ fontWeight: 700 }}>Links, die sich nicht prüfen liessen</div>

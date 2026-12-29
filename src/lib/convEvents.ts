@@ -31,6 +31,27 @@ export function generatedUmsatz(
   };
 }
 
+type PromoZeile = { channel?: unknown; coupon?: unknown; value?: unknown };
+
+/**
+ * Teilt den Betrag der Kachel «Generated» in Buchungen mit und ohne Promocode
+ * (25.12.2026). «Ohne» ist der Rest zum Kachelbetrag, damit beide zusammen
+ * immer die Kachel ergeben. null = keine Buchung mit Promocode, kein Schalter.
+ */
+export function generatedNachPromo(
+  rows: PromoZeile[] | null | undefined,
+  mitKi: boolean,
+  generated: { umsatz: number; organisch: boolean },
+): { mit: number; ohne: number } | null {
+  const promo = (rows ?? []).filter(
+    (r) => r.coupon && (!generated.organisch || istOrganischerKanal(r.channel, mitKi)),
+  );
+  if (!promo.length) return null;
+  const summe = promo.reduce((a, r) => a + (Number(r.value) || 0), 0);
+  const mit = Math.min(summe, generated.umsatz);
+  return { mit, ohne: generated.umsatz - mit };
+}
+
 export type ConvBreakdown = { phone: number; mail: number; maps: number; contact: number };
 export type ConvBucket = keyof ConvBreakdown;
 
@@ -307,4 +328,112 @@ export function ohneWertloseKaeufe<T extends { eventName?: unknown; value?: unkn
   const mitWert = rows.some((r) => isKaufEvent(r.eventName) && Number(r.value) > 0);
   if (!mitWert) return rows;
   return rows.filter((r) => !isKaufEvent(r.eventName) || Number(r.value) > 0);
+}
+
+// ── Übersicht je Conversion (29.12.2026, Pandinavia) ──────────────────────────
+// Eine Zeile je Ereignis mit «organisch» und «alle Kanäle». Quelle ist eine
+// eigene GA4-Abfrage Ereignis × Kanal: die Detailliste ist auf 200 Zeilen
+// gekürzt und ergäbe bei grossen Kunden zu tiefe Summen.
+
+export type EventJeKanal = { eventName: string; channel: string; count: number };
+export type UebersichtZeile = { eventName: string; organisch: number; alle: number };
+
+/** Anzahl je Ereignis und Kanal, `purchase` als Transaktionen. null = nicht möglich. */
+export async function ladeEventsJeKanal(
+  call: Ga4Call,
+  dateRanges: unknown,
+  eventNames: string[],
+): Promise<EventJeKanal[] | null> {
+  if (!eventNames.length) return [];
+  const body = (mitTx: boolean) => ({
+    dateRanges,
+    dimensions: [{ name: "eventName" }, { name: "sessionDefaultChannelGroup" }],
+    metrics: [{ name: "eventCount" }, ...(mitTx ? [{ name: "transactions" }] : [])],
+    dimensionFilter: {
+      filter: { fieldName: "eventName", inListFilter: { values: eventNames } },
+    },
+    limit: 1000,
+  });
+  try {
+    const r = await call(body(true)).catch(() => call(body(false)));
+    const roh = (r.rows ?? []).map((row) => ({
+      eventName: row.dimensionValues?.[0]?.value ?? "",
+      channel: row.dimensionValues?.[1]?.value || "(other)",
+      count: Number(row.metricValues?.[0]?.value ?? 0) || 0,
+      tx: Number(row.metricValues?.[1]?.value ?? 0) || 0,
+    }));
+    const mitTx = roh.some((x) => x.eventName === "purchase" && x.tx > 0);
+    return roh
+      .map(({ tx, ...x }) => (mitTx && x.eventName === "purchase" ? { ...x, count: tx } : x))
+      .filter((x) => x.count > 0);
+  } catch {
+    return null;
+  }
+}
+
+type UebersichtDetail = {
+  eventName?: unknown;
+  channel?: unknown;
+  count?: unknown;
+  value?: unknown;
+};
+
+/**
+ * Übersicht für den Conversions-Tab, häufigste zuerst. Ältere Snapshots ohne
+ * `eventsJeKanal` rechnen aus der Detailliste, sofern sie vollständig ist und
+ * den Kanal kennt; sonst null (keine Übersicht statt falscher Summen).
+ */
+export function conversionUebersicht(o: {
+  eventsJeKanal?: EventJeKanal[] | null;
+  rows?: UebersichtDetail[] | null;
+  mitKi: boolean;
+  ignoriert?: ReadonlySet<string>;
+  umgeordnet?: Array<{ von: string; nach: string }>;
+}): UebersichtZeile[] | null {
+  let basis: EventJeKanal[];
+  if (Array.isArray(o.eventsJeKanal)) {
+    basis = [
+      ...o.eventsJeKanal,
+      // Manuell umgeordnete Buchungen (Detailliste enthält sie bereits).
+      ...(o.umgeordnet ?? []).flatMap((u) => [
+        { eventName: "purchase", channel: u.von, count: -1 },
+        { eventName: "purchase", channel: u.nach, count: 1 },
+      ]),
+    ];
+  } else {
+    const rows = o.rows ?? [];
+    if (!rows.length || rows.length >= 200 || rows.some((r) => r.channel == null)) return null;
+    basis = ohneWertloseKaeufe(rows).map((r) => ({
+      eventName: String(r.eventName ?? ""),
+      channel: String(r.channel),
+      count: Number(r.count) || 0,
+    }));
+  }
+  const map = new Map<string, UebersichtZeile>();
+  for (const e of basis) {
+    if (o.ignoriert?.has(e.eventName) || isFunnelEvent(e.eventName)) continue;
+    if (!convBucketVon(e.eventName) && !isKaufEvent(e.eventName)) continue;
+    const z = map.get(e.eventName) ?? { eventName: e.eventName, organisch: 0, alle: 0 };
+    z.alle += e.count;
+    if (istOrganischerKanal(e.channel, o.mitKi)) z.organisch += e.count;
+    map.set(e.eventName, z);
+  }
+  return [...map.values()]
+    .filter((z) => z.alle > 0)
+    .sort((a, b) => b.alle - a.alle || a.eventName.localeCompare(b.eventName));
+}
+
+const STANDARD_NAMEN: Record<string, string> = {
+  purchase: "Kauf",
+  generate_lead: "Anfrage",
+  contact_form: "Kontaktformular",
+  phone_click: "Telefon-Klick",
+  mail_click: "E-Mail-Klick",
+  email_click: "E-Mail-Klick",
+  maps_click: "Route/Karte",
+};
+
+/** Anzeigename ohne hinterlegtes Label: üblicher Name oder lesbarer Eventname. */
+export function conversionStandardName(eventName: string): string {
+  return STANDARD_NAMEN[eventName] ?? eventName.replace(/_/g, " ");
 }

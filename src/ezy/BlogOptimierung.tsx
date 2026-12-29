@@ -1,16 +1,6 @@
 import { useCallback, useEffect, useState, type ReactNode } from "react";
-import {
-  Block,
-  FilterChip,
-  HAARLINIE,
-  Hinweis,
-  Knopf,
-  P,
-  api,
-  verweisStil,
-  zahl,
-  zeitText,
-} from "@/ezy/BlogUi";
+import { Block, FilterChip, Hinweis, Knopf } from "@/ezy/BlogUi";
+import { HAARLINIE, P, api, verweisStil, zahl, zeitText } from "@/ezy/blogBasis";
 import BlogOptimierungArtikel from "@/ezy/BlogOptimierungArtikel";
 
 // Blog-Tab «Optimierung»: bestehende Inhalte, die mit wenig Aufwand besser

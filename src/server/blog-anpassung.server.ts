@@ -8,6 +8,7 @@ import { claudeText, jsonAusText } from "@/server/blog-analysis.server";
 import { bearbeiteArtikel, type Antwort, type Rahmen } from "@/server/blog-artikel.server";
 import { istAgentur } from "@/server/blog-autopilot.server";
 import { sprachRegel } from "@/server/blog-pipeline.server";
+import { wendeAn, type Aenderung } from "@/server/blog-stil.server";
 import { KiLaeuftNoch, runnerAktiv } from "@/server/ki-runner.server";
 
 export const AnpassungBody = z.object({ hinweise: z.string().trim().min(10).max(8000) }).strict();
@@ -36,35 +37,7 @@ export const AnpassungSchema = z.object({
   offen: z.array(z.string().transform((s) => s.trim().slice(0, 400))).catch([]),
 });
 
-export type Aenderung = { alt: string; neu: string; alle?: boolean };
-
-const treffer = (html: string, alt: string) => html.split(alt).length - 1;
-
-/**
- * Ersetzungen der Reihe nach anwenden. Eine Stelle zählt nur, wenn sie genau
- * einmal vorkommt (mit «alle» auch mehrfach): Sonst träfe die Änderung
- * vielleicht den falschen Satz. Was nicht passt, kommt zurück statt in den Text.
- */
-export function wendeAn(
-  html: string,
-  aenderungen: Aenderung[],
-): { html: string; gemacht: number; nicht: { alt: string; neu: string; grund: string }[] } {
-  let out = html;
-  let gemacht = 0;
-  const nicht: { alt: string; neu: string; grund: string }[] = [];
-  for (const a of aenderungen) {
-    if (!a.alt || a.alt === a.neu) continue;
-    const n = treffer(out, a.alt);
-    if (n === 0) nicht.push({ alt: a.alt, neu: a.neu, grund: "Stelle nicht gefunden" });
-    else if (n > 1 && !a.alle)
-      nicht.push({ alt: a.alt, neu: a.neu, grund: `Stelle kommt ${n}-mal vor` });
-    else {
-      out = out.split(a.alt).join(a.neu);
-      gemacht++;
-    }
-  }
-  return { html: out, gemacht, nicht };
-}
+export { wendeAn, type Aenderung };
 
 const SYSTEM =
   "Du bist Redaktor:in einer Schweizer SEO-Agentur und arbeitest Korrekturwünsche in einen bestehenden Blogartikel ein. " +

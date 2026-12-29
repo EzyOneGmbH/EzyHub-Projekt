@@ -66,6 +66,7 @@ import { Route as ApiAdminAivisCompetitorsRouteImport } from './routes/api/admin
 import { Route as ApiAdminAivisOverviewRouteImport } from './routes/api/admin.aivis-overview'
 import { Route as ApiAdminAivisSyncRouteImport } from './routes/api/admin.aivis-sync'
 import { Route as ApiAdminAuditLogRouteImport } from './routes/api/admin.audit-log'
+import { Route as ApiAdminBlogUebersichtRouteImport } from './routes/api/admin.blog-uebersicht'
 import { Route as ApiAdminBrainExportRouteImport } from './routes/api/admin.brain-export'
 import { Route as ApiAdminBrandFactsRouteImport } from './routes/api/admin.brand-facts'
 import { Route as ApiAdminChatgptAdsRouteImport } from './routes/api/admin.chatgpt-ads'
@@ -521,6 +522,11 @@ const ApiAdminAivisSyncRoute = ApiAdminAivisSyncRouteImport.update({
 const ApiAdminAuditLogRoute = ApiAdminAuditLogRouteImport.update({
   id: '/api/admin/audit-log',
   path: '/api/admin/audit-log',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiAdminBlogUebersichtRoute = ApiAdminBlogUebersichtRouteImport.update({
+  id: '/api/admin/blog-uebersicht',
+  path: '/api/admin/blog-uebersicht',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ApiAdminBrainExportRoute = ApiAdminBrainExportRouteImport.update({
@@ -1417,6 +1423,7 @@ export interface FileRoutesByFullPath {
   '/api/admin/aivis-overview': typeof ApiAdminAivisOverviewRoute
   '/api/admin/aivis-sync': typeof ApiAdminAivisSyncRoute
   '/api/admin/audit-log': typeof ApiAdminAuditLogRoute
+  '/api/admin/blog-uebersicht': typeof ApiAdminBlogUebersichtRoute
   '/api/admin/brain-export': typeof ApiAdminBrainExportRoute
   '/api/admin/brand-facts': typeof ApiAdminBrandFactsRoute
   '/api/admin/chatgpt-ads': typeof ApiAdminChatgptAdsRoute
@@ -1635,6 +1642,7 @@ export interface FileRoutesByTo {
   '/api/admin/aivis-overview': typeof ApiAdminAivisOverviewRoute
   '/api/admin/aivis-sync': typeof ApiAdminAivisSyncRoute
   '/api/admin/audit-log': typeof ApiAdminAuditLogRoute
+  '/api/admin/blog-uebersicht': typeof ApiAdminBlogUebersichtRoute
   '/api/admin/brain-export': typeof ApiAdminBrainExportRoute
   '/api/admin/brand-facts': typeof ApiAdminBrandFactsRoute
   '/api/admin/chatgpt-ads': typeof ApiAdminChatgptAdsRoute
@@ -1854,6 +1862,7 @@ export interface FileRoutesById {
   '/api/admin/aivis-overview': typeof ApiAdminAivisOverviewRoute
   '/api/admin/aivis-sync': typeof ApiAdminAivisSyncRoute
   '/api/admin/audit-log': typeof ApiAdminAuditLogRoute
+  '/api/admin/blog-uebersicht': typeof ApiAdminBlogUebersichtRoute
   '/api/admin/brain-export': typeof ApiAdminBrainExportRoute
   '/api/admin/brand-facts': typeof ApiAdminBrandFactsRoute
   '/api/admin/chatgpt-ads': typeof ApiAdminChatgptAdsRoute
@@ -2074,6 +2083,7 @@ export interface FileRouteTypes {
     | '/api/admin/aivis-overview'
     | '/api/admin/aivis-sync'
     | '/api/admin/audit-log'
+    | '/api/admin/blog-uebersicht'
     | '/api/admin/brain-export'
     | '/api/admin/brand-facts'
     | '/api/admin/chatgpt-ads'
@@ -2292,6 +2302,7 @@ export interface FileRouteTypes {
     | '/api/admin/aivis-overview'
     | '/api/admin/aivis-sync'
     | '/api/admin/audit-log'
+    | '/api/admin/blog-uebersicht'
     | '/api/admin/brain-export'
     | '/api/admin/brand-facts'
     | '/api/admin/chatgpt-ads'
@@ -2510,6 +2521,7 @@ export interface FileRouteTypes {
     | '/api/admin/aivis-overview'
     | '/api/admin/aivis-sync'
     | '/api/admin/audit-log'
+    | '/api/admin/blog-uebersicht'
     | '/api/admin/brain-export'
     | '/api/admin/brand-facts'
     | '/api/admin/chatgpt-ads'
@@ -2724,6 +2736,7 @@ export interface RootRouteChildren {
   ApiAdminAivisOverviewRoute: typeof ApiAdminAivisOverviewRoute
   ApiAdminAivisSyncRoute: typeof ApiAdminAivisSyncRoute
   ApiAdminAuditLogRoute: typeof ApiAdminAuditLogRoute
+  ApiAdminBlogUebersichtRoute: typeof ApiAdminBlogUebersichtRoute
   ApiAdminBrainExportRoute: typeof ApiAdminBrainExportRoute
   ApiAdminBrandFactsRoute: typeof ApiAdminBrandFactsRoute
   ApiAdminChatgptAdsRoute: typeof ApiAdminChatgptAdsRoute
@@ -3249,6 +3262,13 @@ declare module '@tanstack/react-router' {
       path: '/api/admin/audit-log'
       fullPath: '/api/admin/audit-log'
       preLoaderRoute: typeof ApiAdminAuditLogRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/admin/blog-uebersicht': {
+      id: '/api/admin/blog-uebersicht'
+      path: '/api/admin/blog-uebersicht'
+      fullPath: '/api/admin/blog-uebersicht'
+      preLoaderRoute: typeof ApiAdminBlogUebersichtRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/api/admin/brain-export': {
@@ -4626,6 +4646,7 @@ const rootRouteChildren: RootRouteChildren = {
   ApiAdminAivisOverviewRoute: ApiAdminAivisOverviewRoute,
   ApiAdminAivisSyncRoute: ApiAdminAivisSyncRoute,
   ApiAdminAuditLogRoute: ApiAdminAuditLogRoute,
+  ApiAdminBlogUebersichtRoute: ApiAdminBlogUebersichtRoute,
   ApiAdminBrainExportRoute: ApiAdminBrainExportRoute,
   ApiAdminBrandFactsRoute: ApiAdminBrandFactsRoute,
   ApiAdminChatgptAdsRoute: ApiAdminChatgptAdsRoute,

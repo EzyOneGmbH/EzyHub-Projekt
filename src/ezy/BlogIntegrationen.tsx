@@ -1,5 +1,6 @@
 import { useEffect, useState, type ReactNode } from "react";
-import { Block, HAARLINIE, Hinweis, Knopf, P, api, verweisStil, zeitText } from "@/ezy/BlogUi";
+import { Block, Hinweis, Knopf } from "@/ezy/BlogUi";
+import { HAARLINIE, P, api, verweisStil, zeitText } from "@/ezy/blogBasis";
 
 // Blog-Tab «Integrationen»: was mit dem Blog verbunden ist. Geändert werden
 // die Verbindungen in der Einrichtung.

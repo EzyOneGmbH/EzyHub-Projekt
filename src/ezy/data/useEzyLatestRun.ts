@@ -342,6 +342,8 @@ export function ga4ConversionsFromResult(result: any): {
     { phone?: number; mail?: number; maps?: number; contact?: number }
   > | null;
   events: Array<{ eventName: string; count: number }>;
+  /** Ereignis × Kanal (seit 29.12.2026; ältere Snapshots: null). */
+  eventsJeKanal: Array<{ eventName: string; channel: string; count: number }> | null;
   rows: Array<{
     date: string;
     eventName: string;
@@ -352,6 +354,8 @@ export function ga4ConversionsFromResult(result: any): {
     channel?: string; // sessionDefaultChannelGroup (seit 31.08.; alte Snapshots ohne)
     count: number;
     value: number;
+    transactionId?: string; // Käufe je Buchung (seit 23.12.2026)
+    coupon?: string; // Promocode der Buchung
   }>;
   revenue: number;
   purchases: number;
@@ -371,6 +375,7 @@ export function ga4ConversionsFromResult(result: any): {
         ? r.breakdownByChannel
         : null,
     events: Array.isArray(r.events) ? r.events : [],
+    eventsJeKanal: Array.isArray(r.eventsJeKanal) ? r.eventsJeKanal : null,
     rows: Array.isArray(r.rows) ? r.rows : [],
     revenue: Number(r.revenue ?? 0) || 0,
     purchases: Number(r.purchases ?? 0) || 0,
