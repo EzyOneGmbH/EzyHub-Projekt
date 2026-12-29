@@ -10,7 +10,7 @@ import {
   type CSSProperties,
   type ReactNode,
 } from "react";
-import { P, api } from "./BlogUi";
+import { P, api } from "./blogBasis";
 import type {
   BlogUebersicht,
   KundenZeile,
