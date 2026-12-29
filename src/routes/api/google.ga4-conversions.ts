@@ -11,6 +11,7 @@ import {
   ladeKaufJeKanal,
   chatgptAdsInKiKanal,
   ladeChatgptAdsJeKanal,
+  ladeEventsJeKanal,
   type ConvBreakdown,
 } from "@/lib/convEvents";
 import { kaeufeEinzeln, ladeKaufZeilen } from "@/lib/kaufZeilen";
@@ -338,12 +339,16 @@ export const Route = createFileRoute("/api/google/ga4-conversions")({
             purchases > 0 ? await ladeKaufZeilen(callGa4, dateRanges) : null,
           );
 
+          // Übersicht je Conversion (29.12.2026): Ereignis × Kanal, ungekürzt.
+          const eventsJeKanal = await ladeEventsJeKanal(callGa4, dateRanges, convNames);
+
           const result = {
             days: zr.days,
             range: { from: zr.startDate, to: zr.endDate },
             breakdown,
             ...(breakdownByChannel ? { breakdownByChannel } : {}),
             events: events.slice(0, 25),
+            ...(eventsJeKanal ? { eventsJeKanal } : {}),
             rows: zeilen.slice(0, 5000),
             revenue,
             purchases,

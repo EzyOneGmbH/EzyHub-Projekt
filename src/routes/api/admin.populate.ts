@@ -23,6 +23,7 @@ import {
   isKaufEvent,
   kanaeleKaeufeBereinigt,
   kaufZaehler,
+  ladeEventsJeKanal,
   ladeKaufJeKanal,
   type ConvBreakdown,
   type ConvBucket,
@@ -1341,12 +1342,15 @@ async function jobGa4Conversions(c: any, uid: string, days: number) {
     rows.slice(0, 200),
     purchases > 0 ? await ladeKaufZeilen(call, dateRanges) : null,
   );
+  // Übersicht je Conversion (29.12.2026): Ereignis × Kanal, ungekürzt.
+  const eventsJeKanal = await ladeEventsJeKanal(call, dateRanges, convNames);
   const result = {
     days,
     range: { from: zr.startDate, to: zr.endDate },
     breakdown,
     ...(breakdownByChannel ? { breakdownByChannel } : {}),
     events: events.slice(0, 25),
+    ...(eventsJeKanal ? { eventsJeKanal } : {}),
     rows: zeilen.slice(0, 1000),
     revenue,
     purchases,
