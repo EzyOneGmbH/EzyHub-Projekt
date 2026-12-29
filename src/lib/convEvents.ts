@@ -31,6 +31,27 @@ export function generatedUmsatz(
   };
 }
 
+type PromoZeile = { channel?: unknown; coupon?: unknown; value?: unknown };
+
+/**
+ * Teilt den Betrag der Kachel «Generated» in Buchungen mit und ohne Promocode
+ * (25.12.2026). «Ohne» ist der Rest zum Kachelbetrag, damit beide zusammen
+ * immer die Kachel ergeben. null = keine Buchung mit Promocode, kein Schalter.
+ */
+export function generatedNachPromo(
+  rows: PromoZeile[] | null | undefined,
+  mitKi: boolean,
+  generated: { umsatz: number; organisch: boolean },
+): { mit: number; ohne: number } | null {
+  const promo = (rows ?? []).filter(
+    (r) => r.coupon && (!generated.organisch || istOrganischerKanal(r.channel, mitKi)),
+  );
+  if (!promo.length) return null;
+  const summe = promo.reduce((a, r) => a + (Number(r.value) || 0), 0);
+  const mit = Math.min(summe, generated.umsatz);
+  return { mit, ohne: generated.umsatz - mit };
+}
+
 export type ConvBreakdown = { phone: number; mail: number; maps: number; contact: number };
 export type ConvBucket = keyof ConvBreakdown;
 

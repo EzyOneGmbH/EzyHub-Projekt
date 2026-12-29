@@ -50,6 +50,20 @@
       "when": 1795097896572,
       "tag": "0006_ai_visibility_attribution_updated_at",
       "breakpoints": true
+    },
+    {
+      "idx": 7,
+      "version": "7",
+      "when": 1798543309860,
+      "tag": "0007_import_sql_staging",
+      "breakpoints": true
+    },
+    {
+      "idx": 8,
+      "version": "7",
+      "when": 1798543350377,
+      "tag": "0008_deprecate_import_sql_staging",
+      "breakpoints": true
     }
   ]
 }

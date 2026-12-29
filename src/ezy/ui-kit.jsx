@@ -1609,6 +1609,7 @@ export function KpiCard({
   compareValue,
   compareLabel,
   invert = false,
+  children,
 }) {
   const u = change > 0,
     n = change === 0;
@@ -1705,6 +1706,7 @@ export function KpiCard({
             {compareLabel && <span style={{ color: C.textDim }}>· {compareLabel}</span>}
           </div>
         )}
+        {children}
       </div>
     </div>
   );

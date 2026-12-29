@@ -122,6 +122,13 @@ describe("Kunden-Zugriff: Admin-Scope", () => {
     expect(currentAppOf("kunden-zugriff", "")).toBe("admin");
   });
 
+  it("führt die Blog-Übersicht nur im Admin", () => {
+    expect(APP_SCOPES.admin.pages).toContain("blog-uebersicht");
+    expect(currentAppOf("blog-uebersicht", "")).toBe("admin");
+    for (const [id, scope] of Object.entries(APP_SCOPES))
+      if (id !== "admin") expect(scope.pages).not.toContain("blog-uebersicht");
+  });
+
   it("taucht in keiner anderen App auf", () => {
     for (const [id, scope] of Object.entries(APP_SCOPES)) {
       if (id === "admin") continue;

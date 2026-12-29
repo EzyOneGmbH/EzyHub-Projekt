@@ -16,8 +16,23 @@ export type AppVersionInfo = {
 export const APP_VERSIONS: Record<string, AppVersionInfo> = {
   // EzyRank (SEO)
   seo: {
-    version: "2.7.15",
+    version: "2.7.18",
     changelog: [
+      {
+        version: "2.7.18",
+        date: "2026-12-29",
+        note: "Blog: Nach dem Entwurf prüft der Autopilot Stil und Schreibweise (KI-typische Wendungen, Werbewörter, Gedankenstriche, Satzrhythmus, Aufbau, Länge der SEO-Felder) und überarbeitet die gemeldeten Stellen in einem Lektorat. Die Schweizer Schreibweise bleibt dabei verbindlich: «ss», Anführungszeichen «…», Tausender mit Apostroph. Der Artikel zeigt die verbleibenden Befunde unter «Prüfung». Zitate aus dem Haus lassen sich als Kundenfakt mit Name und Funktion hinterlegen",
+      },
+      {
+        version: "2.7.17",
+        date: "2026-12-29",
+        note: "Blog: Vor dem Schreiben liest der Autopilot bis zu drei veröffentlichte Artikel der Kundenwebsite und übernimmt deren Tonfall, Anrede und Wortwahl. Ausführliche Artikel gehen kurzen Meldungen vor, die Schreibregeln des Kunden haben Vorrang",
+      },
+      {
+        version: "2.7.16",
+        date: "2026-12-25",
+        note: "Conversions: Die Kachel «Generated» lässt sich umschalten zwischen allen Buchungen, Buchungen mit Promocode und Buchungen ohne Promocode",
+      },
       {
         version: "2.7.15",
         date: "2026-12-23",
@@ -328,8 +343,13 @@ export const APP_VERSIONS: Record<string, AppVersionInfo> = {
   },
   // EzyAI (KI-Sichtbarkeit)
   geo: {
-    version: "1.40.4",
+    version: "1.40.5",
     changelog: [
+      {
+        version: "1.40.5",
+        date: "2026-12-25",
+        note: "Conversions: Die Kachel «Generated» lässt sich umschalten zwischen allen Buchungen, Buchungen mit Promocode und Buchungen ohne Promocode",
+      },
       {
         version: "1.40.4",
         date: "2026-12-23",
@@ -849,8 +869,13 @@ export const APP_VERSIONS: Record<string, AppVersionInfo> = {
   },
   // Admin
   admin: {
-    version: "1.2.0",
+    version: "1.3.0",
     changelog: [
+      {
+        version: "1.3.0",
+        date: "2026-12-29",
+        note: "Blog-Übersicht: alle Blog-Projekte mit Kennzahlen, Pipeline, Terminen und Stand je Kunde",
+      },
       {
         version: "1.2.0",
         date: "2026-08-17",

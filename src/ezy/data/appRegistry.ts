@@ -159,7 +159,8 @@ export const APP_SCOPES: Record<
     // Copilot/AI-Tools raus. "agents" bleibt im Scope (erreichbar über
     // Einstellungen → Agenten & Automatisierung), aber nicht in der Nav.
     // "kunden-zugriff" (14.09.): Kunden-Accounts (Portal) getrennt vom Team.
-    pages: ["clients", "team", "kunden-zugriff", "matrix", "settings", "agents"],
+    // "blog-uebersicht" (29.12.2026): alle Blog-Projekte auf einer Seite.
+    pages: ["clients", "team", "kunden-zugriff", "matrix", "blog-uebersicht", "settings", "agents"],
     tabs: [],
     primary: "clients",
     home: "/admin",
@@ -267,6 +268,7 @@ export function currentAppOf(page: string, tab: string): EzyAppId {
     page === "team" ||
     page === "kunden-zugriff" ||
     page === "matrix" ||
+    page === "blog-uebersicht" ||
     page === "settings" ||
     page === "agents"
   )

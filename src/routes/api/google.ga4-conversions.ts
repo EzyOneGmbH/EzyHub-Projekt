@@ -344,7 +344,7 @@ export const Route = createFileRoute("/api/google/ga4-conversions")({
             breakdown,
             ...(breakdownByChannel ? { breakdownByChannel } : {}),
             events: events.slice(0, 25),
-            rows: zeilen.slice(0, 1000),
+            rows: zeilen.slice(0, 5000),
             revenue,
             purchases,
             series,

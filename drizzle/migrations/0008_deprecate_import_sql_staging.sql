@@ -1,0 +1,1 @@
+COMMENT ON TABLE public._import_sql_staging IS 'DEPRECATED: import staging, leer; kann entfernt werden';
