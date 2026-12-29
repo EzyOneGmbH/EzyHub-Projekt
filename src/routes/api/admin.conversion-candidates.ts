@@ -77,29 +77,38 @@ export const Route = createFileRoute("/api/admin/conversion-candidates")({
           return Response.json({ ok: false, error: "Kunde nicht gefunden" }, { status: 404 });
 
         const SB = supabaseAdmin as any;
-        const [{ data: candidates }, { data: lastRun }] = await Promise.all([
-          SB.from("conversion_candidates")
-            .select(
-              "id, candidate_type, raw_value, label, display_name, source_url, first_seen_at, last_seen_at, status, conversion_value, conversion_currency, ga4_destination_event",
-            )
-            .eq("client_id", clientId)
-            .order("status", { ascending: false }) // pending > ignored > approved alphab. — UI sortiert selbst
-            .order("last_seen_at", { ascending: false })
-            .limit(300),
-          SB.from("conversion_scan_runs")
-            .select(
-              "id, started_at, finished_at, resolved_target_url, pages_crawled, status, error_message, new_candidates_count, seen_candidates_count",
-            )
-            .eq("client_id", clientId)
-            .order("started_at", { ascending: false })
-            .limit(1)
-            .maybeSingle(),
-        ]);
+        const [{ data: candidates }, { data: lastRun }, { data: namen }, { data: ignoriert }] =
+          await Promise.all([
+            SB.from("conversion_candidates")
+              .select(
+                "id, candidate_type, raw_value, label, display_name, source_url, first_seen_at, last_seen_at, status, conversion_value, conversion_currency, ga4_destination_event",
+              )
+              .eq("client_id", clientId)
+              .order("status", { ascending: false }) // pending > ignored > approved alphab. — UI sortiert selbst
+              .order("last_seen_at", { ascending: false })
+              .limit(300),
+            SB.from("conversion_scan_runs")
+              .select(
+                "id, started_at, finished_at, resolved_target_url, pages_crawled, status, error_message, new_candidates_count, seen_candidates_count",
+              )
+              .eq("client_id", clientId)
+              .order("started_at", { ascending: false })
+              .limit(1)
+              .maybeSingle(),
+            // Conversions-Tab (29.12.2026): hinterlegte Namen und ignorierte Ereignisse.
+            SB.from("client_event_labels").select("event_name, label").eq("client_id", clientId),
+            SB.from("client_conversion_events")
+              .select("event_name")
+              .eq("client_id", clientId)
+              .eq("modus", "ignoriert"),
+          ]);
         return Response.json({
           ok: true,
           hasGa4: Boolean(client.ga4_property),
           candidates: candidates ?? [],
           lastRun: lastRun ?? null,
+          eventNamen: namen ?? [],
+          ignorierteEvents: (ignoriert ?? []).map((x: any) => String(x.event_name)),
         });
       },
 

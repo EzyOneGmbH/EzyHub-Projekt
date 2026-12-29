@@ -1,5 +1,8 @@
 import { describe, expect, it } from "vitest";
 import {
+  conversionStandardName,
+  conversionUebersicht,
+  ladeEventsJeKanal,
   ohneWertloseKaeufe,
   convBucketVon,
   isKaufEvent,
@@ -231,5 +234,84 @@ describe("ohneWertloseKaeufe", () => {
       { eventName: "mail_click", value: 0 },
     ];
     expect(ohneWertloseKaeufe(rows)).toBe(rows);
+  });
+});
+
+describe("conversionUebersicht", () => {
+  const eventsJeKanal = [
+    { eventName: "offer_pdf_export", channel: "Organic Search", count: 18 },
+    { eventName: "offer_pdf_export", channel: "AI Assistant", count: 5 },
+    { eventName: "offer_pdf_export", channel: "Direct", count: 8 },
+    { eventName: "musteranfrage", channel: "Organic Search", count: 3 },
+    { eventName: "order", channel: "Organic Search", count: 4 },
+    { eventName: "add_to_cart", channel: "Organic Search", count: 99 },
+    { eventName: "newsletter_anmeldung", channel: "Direct", count: 4 },
+  ];
+  it("eine Zeile je Conversion, organisch und alle Kanäle", () => {
+    expect(conversionUebersicht({ eventsJeKanal, mitKi: false })).toEqual([
+      { eventName: "offer_pdf_export", organisch: 18, alle: 31 },
+      { eventName: "order", organisch: 4, alle: 4 },
+      { eventName: "musteranfrage", organisch: 3, alle: 3 },
+    ]);
+    expect(conversionUebersicht({ eventsJeKanal, mitKi: true })?.[0].organisch).toBe(23);
+  });
+  it("ignorierte Ereignisse fallen weg", () => {
+    const u = conversionUebersicht({ eventsJeKanal, mitKi: false, ignoriert: new Set(["order"]) });
+    expect(u?.map((z) => z.eventName)).toEqual(["offer_pdf_export", "musteranfrage"]);
+  });
+  it("umgeordnete Buchung wechselt den Kanal, die Summe bleibt", () => {
+    const u = conversionUebersicht({
+      eventsJeKanal: [
+        { eventName: "purchase", channel: "Unassigned", count: 2 },
+        { eventName: "purchase", channel: "Organic Search", count: 1 },
+      ],
+      mitKi: false,
+      umgeordnet: [{ von: "Unassigned", nach: "Organic Search" }],
+    });
+    expect(u).toEqual([{ eventName: "purchase", organisch: 2, alle: 3 }]);
+  });
+  it("alter Snapshot: aus der Detailliste, gekürzte Liste ergibt null", () => {
+    const zeile = { eventName: "phone_click", channel: "Direct", count: 1 };
+    expect(conversionUebersicht({ rows: [zeile, zeile], mitKi: false })).toEqual([
+      { eventName: "phone_click", organisch: 0, alle: 2 },
+    ]);
+    expect(conversionUebersicht({ rows: Array(200).fill(zeile), mitKi: false })).toBeNull();
+    expect(
+      conversionUebersicht({ rows: [{ eventName: "phone_click", count: 1 }], mitKi: false }),
+    ).toBeNull();
+  });
+});
+
+describe("ladeEventsJeKanal", () => {
+  const zeile = (e: string, k: string, n: string, tx: string) => ({
+    dimensionValues: [{ value: e }, { value: k }],
+    metricValues: [{ value: n }, { value: tx }],
+  });
+  it("purchase zählt als Transaktionen, Events ohne Buchungsnummer fallen weg", async () => {
+    const call = async () => ({
+      rows: [
+        zeile("purchase", "Organic Search", "9", "3"),
+        zeile("purchase", "Direct", "2", "0"),
+        zeile("phone_click", "Direct", "4", "0"),
+      ],
+    });
+    expect(await ladeEventsJeKanal(call, [], ["purchase", "phone_click"])).toEqual([
+      { eventName: "purchase", channel: "Organic Search", count: 3 },
+      { eventName: "phone_click", channel: "Direct", count: 4 },
+    ]);
+  });
+  it("Fehler ergibt null, ohne Ereignisse keine Abfrage", async () => {
+    const kaputt = async () => {
+      throw new Error("GA4");
+    };
+    expect(await ladeEventsJeKanal(kaputt, [], ["purchase"])).toBeNull();
+    expect(await ladeEventsJeKanal(kaputt, [], [])).toEqual([]);
+  });
+});
+
+describe("conversionStandardName", () => {
+  it("üblicher Name, sonst lesbarer Eventname", () => {
+    expect(conversionStandardName("email_click")).toBe("E-Mail-Klick");
+    expect(conversionStandardName("offerte_anfrage")).toBe("offerte anfrage");
   });
 });

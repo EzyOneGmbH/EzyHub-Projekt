@@ -16,8 +16,13 @@ export type AppVersionInfo = {
 export const APP_VERSIONS: Record<string, AppVersionInfo> = {
   // EzyRank (SEO)
   seo: {
-    version: "2.7.18",
+    version: "2.7.19",
     changelog: [
+      {
+        version: "2.7.19",
+        date: "2026-12-29",
+        note: "Conversions: Neue Übersicht mit einer Zeile je Conversion, organisch und über alle Kanäle. Übersicht und Detailliste zeigen die im Admin Center hinterlegten Namen, und Ereignisse, die dort nicht zählen, erscheinen nicht mehr",
+      },
       {
         version: "2.7.18",
         date: "2026-12-29",
