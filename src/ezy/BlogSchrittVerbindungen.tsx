@@ -2,7 +2,8 @@
 // (Pflicht, ausser «nur in EzyHub»), Search Console (empfohlen), GA4
 // (empfohlen, «später verbinden» möglich).
 import { useCallback, useEffect, useState, type ReactNode } from "react";
-import { api, Feld, Fuss, Hinweis, Karte, Knopf, P, Titel, eingabe, type Ctx } from "@/ezy/BlogUi";
+import { Feld, Fuss, Hinweis, Karte, Knopf, Titel } from "@/ezy/BlogUi";
+import { api, P, eingabe, type Ctx } from "@/ezy/blogBasis";
 
 type Status = "verbunden" | "offen" | "optional";
 

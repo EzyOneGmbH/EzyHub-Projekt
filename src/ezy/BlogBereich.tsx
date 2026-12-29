@@ -1,16 +1,16 @@
 import { Suspense, lazy, useCallback, useEffect, useMemo, useState, type ReactNode } from "react";
 import BlogAutopilotKarte from "@/ezy/BlogAutopilotKarte";
-import BlogTour, { TOUR_SCHRITTE, merkeTourGesehen, tourGesehen } from "@/ezy/BlogTour";
+import BlogTour from "@/ezy/BlogTour";
+import { TOUR_SCHRITTE, merkeTourGesehen, tourGesehen } from "@/ezy/blogTourSchritte";
+import { Knopf, Segmente } from "@/ezy/BlogUi";
 import {
-  Knopf,
   P,
-  Segmente,
   api,
   eintraegeAus,
   merkeBlogHerkunft,
   verweisStil,
   type BlogHerkunft,
-} from "@/ezy/BlogUi";
+} from "@/ezy/blogBasis";
 import { blogEingerichtet } from "@/ezy/data/blogAutopilot";
 
 // Blog-Tab in EzyRank und Bereich «Blog» in EzyAI: Kopfzeile und Unter-Tabs. Solange der Blog noch

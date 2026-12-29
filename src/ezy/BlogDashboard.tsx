@@ -10,13 +10,11 @@ import {
   YAxis,
 } from "recharts";
 import { ahrefsKpisFromResult, useEzyLatestRun } from "@/ezy/data/useEzyLatestRun";
+import { Block, Schwierigkeit, Segmente } from "@/ezy/BlogUi";
 import {
   ARTIKELTYP_TEXT,
-  Block,
   HAARLINIE,
   P,
-  Schwierigkeit,
-  Segmente,
   api,
   datumText,
   eingabe,
@@ -24,7 +22,7 @@ import {
   zahl,
   zeitText,
   type Eintrag,
-} from "@/ezy/BlogUi";
+} from "@/ezy/blogBasis";
 import type { BlogTab } from "@/ezy/BlogBereich";
 
 // Blog-Dashboard: Kennzahlen, Suchverkehr, die nächsten Artikel, letzte
