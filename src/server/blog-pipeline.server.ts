@@ -21,10 +21,28 @@ import { KiLaeuftNoch } from "@/server/ki-runner.server";
 import { decryptSecret } from "@/server/secretbox.server";
 import { ezrRequest } from "@/server/ezyrank-wp.server";
 import { beitragAlsLinkziel, istDatei, pruefeInterneLinks } from "@/server/blog-links.server";
+import {
+  fuersLektorat,
+  lektoratPrompt,
+  LektoratSchema,
+  lektoratSicher,
+  pruefeStil,
+  schweizerText,
+  schweizerZeichen,
+  SYSTEM_LEKTORAT,
+  wendeAn,
+} from "@/server/blog-stil.server";
 
 const SB = supabaseAdmin as any;
 const UA = "Mozilla/5.0 (compatible; EzyHubBot/1.0; +https://ezyhub.ch)";
-export const STUFEN = ["brief", "recherche", "entwurf", "pruefen", "wordpress"] as const;
+export const STUFEN = [
+  "brief",
+  "recherche",
+  "entwurf",
+  "lektorat",
+  "pruefen",
+  "wordpress",
+] as const;
 export type Stufe = (typeof STUFEN)[number];
 export type Modus = "neu" | "refresh" | "vorschlag";
 const MAX_VERSUCHE = 3;
@@ -1047,6 +1065,28 @@ function planZeilen(b: any): string[] {
   ].filter(Boolean);
 }
 
+/** Kundenfakt mit einem Zitat aus dem Haus: Bezeichnung beginnt mit «Zitat». */
+export const istZitat = (f: any) => /^\s*zitat\b/i.test(String(f?.label ?? ""));
+const ohneZitate = (fakten: any[]) => (fakten ?? []).filter((f) => !istZitat(f));
+
+/**
+ * Zitate aus dem Haus (Kundenfakten mit Bezeichnung «Zitat – Name, Funktion»).
+ * Eine benannte Stimme macht einen Artikel zitierbar; erfunden wird keine.
+ */
+function zitatZeilen(b: any, project: any): string[] {
+  const zitate = (b.fakten ?? []).filter(istZitat);
+  if (!zitate.length || b.modus === "vorschlag") return [];
+  return [
+    "",
+    "Zitate aus dem Haus (freigegeben; Bezeichnung nennt Person und Funktion):",
+    ...zitate.map(
+      (f: any) =>
+        `- ${String(f.label).replace(/^\s*zitat\s*[–—:,-]?\s*/i, "")}: «${f.value}» (Quelle: ${f.source_url || `https://${project.domain}`})`,
+    ),
+    "Verwende höchstens zwei davon, nur wo sie zum Abschnitt passen. Ein Zitat steht wörtlich und unverändert in «…», mit Name und Funktion der Person im selben Satz, und ist als Behauptung vom Typ «zitat» mit der genannten Quelle markiert. Kein Zitat erfinden, keines umformulieren, keiner Person etwas zuschreiben, das hier nicht steht.",
+  ];
+}
+
 export function entwurfPrompt(project: any, b: any, quellen: any[]): string {
   const cta = (project.cta_blocks ?? [])[0];
   const sp = sprachRegel(project.language);
@@ -1068,11 +1108,12 @@ export function entwurfPrompt(project: any, b: any, quellen: any[]): string {
     ...(b.modus === "vorschlag" ? [] : NEUTRAL_REGELN.map((r) => `- ${r}`)),
     "",
     "Kundenfakten:",
-    ...(b.fakten.length
-      ? b.fakten.map(
+    ...(ohneZitate(b.fakten).length
+      ? ohneZitate(b.fakten).map(
           (f: any) => `- ${f.label}: ${f.value}${f.source_url ? ` (${f.source_url})` : ""}`,
         )
       : ["- keine"]),
+    ...zitatZeilen(b, project),
     "",
     "Website-Auszüge (Fakten über den Auftraggeber; als Quelle die jeweilige URL angeben):",
     ...b.auszuege.map((a: any) => `### ${a.url}\n${a.titel}\n${a.text}`),
@@ -1162,12 +1203,72 @@ async function entwurf(article: any, project: any, restMs: number): Promise<Stuf
   return { job: { ...article.job, entwurf: e } };
 }
 
+/**
+ * Lektorat nach dem Entwurf: Die Stilprüfung (ohne KI) sucht verbotene Muster
+ * und Verstösse gegen die Schweizer Schreibweise. Nur bei Befunden überarbeitet
+ * die KI genau diese Stellen. Zahlen, Links und Faktencheck-Markierungen müssen
+ * gleich bleiben, sonst gilt weiter der Entwurf. Ein Fehler hier hält den
+ * Artikel nie auf.
+ */
+async function lektorat(article: any, project: any, restMs: number): Promise<StufeErgebnis> {
+  const b = article.job?.brief;
+  const e = article.job?.entwurf;
+  const sprache = project.language || "de-CH";
+  const weiter = (info: Record<string, unknown>): StufeErgebnis => ({
+    job: { ...article.job, lektorat: info },
+  });
+  if (!e?.content_html || b?.modus === "vorschlag") return weiter({ uebersprungen: true });
+  if (process.env.BLOG_LEKTORAT === "aus") return weiter({ uebersprungen: true });
+  const vorher = schweizerZeichen(schweiz(String(e.content_html), sprache), sprache).html;
+  const befunde = fuersLektorat(pruefeStil({ html: vorher, sprache, modus: b?.modus }));
+  if (!befunde.length) return weiter({ befunde: 0, stellen: 0 });
+  try {
+    const text = await claudeText({
+      system: SYSTEM_LEKTORAT,
+      prompt: lektoratPrompt({
+        html: vorher,
+        befunde,
+        sprachZeile: sprachRegel(sprache).zeile,
+        sprache,
+      }),
+      maxTokens: 8000,
+      timeoutMs: Math.max(20_000, Math.min(restMs - 15_000, 100_000)),
+      modell: process.env.BLOG_SCHREIB_MODELL || "opus",
+    });
+    const v = LektoratSchema.parse(jsonAusText(text));
+    const r = wendeAn(vorher, v.aenderungen);
+    // Schweizer Schreibweise gilt auch für jede überarbeitete Stelle.
+    const nachher = schweizerZeichen(schweiz(r.html, sprache), sprache).html;
+    const sicher = lektoratSicher(vorher, nachher);
+    if (!r.gemacht || !sicher.ok)
+      return weiter({
+        befunde: befunde.length,
+        stellen: 0,
+        verworfen: sicher.ok ? "keine Stelle passte" : sicher.grund,
+      });
+    return {
+      job: {
+        ...article.job,
+        entwurf: { ...e, content_html: nachher },
+        lektorat: { befunde: befunde.length, stellen: r.gemacht, nicht: r.nicht.length },
+      },
+    };
+  } catch (err) {
+    if (err instanceof KiLaeuftNoch) throw err;
+    return weiter({
+      befunde: befunde.length,
+      stellen: 0,
+      fehler: String((err as Error)?.message || err).slice(0, 200),
+    });
+  }
+}
+
 async function pruefen(article: any, project: any): Promise<StufeErgebnis> {
   const b = article.job?.brief;
   const e = article.job?.entwurf;
   const quellen: any[] = article.job?.recherche?.quellen ?? [];
   const sprache = project.language || "de-CH";
-  let html = schweiz(bereinigeHtml(e.content_html), sprache);
+  let html = schweizerZeichen(schweiz(bereinigeHtml(e.content_html), sprache), sprache).html;
 
   // Links: Erreichbarkeit extern prüfen (parallel, einmal je URL)
   const extern = [
@@ -1272,13 +1373,14 @@ async function pruefen(article: any, project: any): Promise<StufeErgebnis> {
     e.featured_image_url && b.bilder.some((i: any) => i.url === e.featured_image_url)
       ? { url: e.featured_image_url, alt: schweiz(e.featured_image_alt || "", sprache) }
       : null;
+  const ch = (s: string) => schweizerText(schweiz(s, sprache), sprache);
   const patch = {
-    title: schweiz(e.title, sprache),
+    title: ch(e.title),
     slug: slugify(e.slug || e.title),
-    excerpt: schweiz(e.excerpt, sprache),
+    excerpt: ch(e.excerpt),
     content_html: html,
-    seo_title: schweiz(e.seo_title, sprache),
-    meta_description: schweiz(e.meta_description, sprache),
+    seo_title: ch(e.seo_title),
+    meta_description: ch(e.meta_description),
     focus_keyword: e.focus_keyword || b.keyword,
     word_count: woerter(loeseClaims(html)),
     wp_category_ids: kategorie,
@@ -1297,6 +1399,15 @@ async function pruefen(article: any, project: any): Promise<StufeErgebnis> {
       claims_offen: offen.length,
       claims_belegt: endClaims.filter((c) => c.status === "belegt").length,
       cta: zaehleCta(html),
+      stil: pruefeStil({
+        html: loeseClaims(html).replace(CTA_RE, " "),
+        sprache,
+        keyword: patch.focus_keyword,
+        seoTitle: patch.seo_title,
+        meta: patch.meta_description,
+        modus: b.modus,
+      }),
+      lektorat: article.job?.lektorat ?? null,
     },
   };
   const nurHub = istVorschlag || project.publish_mode === "hub_only";
@@ -1507,9 +1618,11 @@ export async function tickeBlogArtikel(budgetMs: number) {
             ? await recherche(article, project, rest)
             : stage === "entwurf"
               ? await entwurf(article, project, rest)
-              : stage === "pruefen"
-                ? await pruefen(article, project)
-                : await wordpress({ ...article }, project);
+              : stage === "lektorat"
+                ? await lektorat(article, project, rest)
+                : stage === "pruefen"
+                  ? await pruefen(article, project)
+                  : await wordpress({ ...article }, project);
       const naechste = r.ende ? null : (STUFEN[STUFEN.indexOf(stage) + 1] ?? null);
       const fertig = !naechste;
       await SB.from("blog_articles")

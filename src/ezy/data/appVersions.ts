@@ -16,8 +16,13 @@ export type AppVersionInfo = {
 export const APP_VERSIONS: Record<string, AppVersionInfo> = {
   // EzyRank (SEO)
   seo: {
-    version: "2.7.17",
+    version: "2.7.18",
     changelog: [
+      {
+        version: "2.7.18",
+        date: "2026-12-29",
+        note: "Blog: Nach dem Entwurf prüft der Autopilot Stil und Schreibweise (KI-typische Wendungen, Werbewörter, Gedankenstriche, Satzrhythmus, Aufbau, Länge der SEO-Felder) und überarbeitet die gemeldeten Stellen in einem Lektorat. Die Schweizer Schreibweise bleibt dabei verbindlich: «ss», Anführungszeichen «…», Tausender mit Apostroph. Der Artikel zeigt die verbleibenden Befunde unter «Prüfung». Zitate aus dem Haus lassen sich als Kundenfakt mit Name und Funktion hinterlegen",
+      },
       {
         version: "2.7.17",
         date: "2026-12-29",

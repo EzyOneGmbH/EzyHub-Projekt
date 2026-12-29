@@ -593,3 +593,62 @@ describe("interne Links: Auswahl und Schreibauftrag", () => {
     );
   });
 });
+
+describe("Zitate aus dem Haus", () => {
+  const basis = {
+    modus: "neu",
+    keyword: "seminarraum luzern",
+    regeln: [],
+    gesperrt: [],
+    auszuege: [],
+    links: [],
+    bilder: [],
+    kategorien: [],
+  };
+  const projekt = { name: "Haus am See", domain: "haus.ch", language: "de-CH" };
+
+  it("stehen getrennt von den Kundenfakten, mit Name, Funktion und Quelle", () => {
+    const p = pipelineLinks.entwurfPrompt(
+      projekt,
+      {
+        ...basis,
+        fakten: [
+          { label: "Zimmer", value: "42", source_url: "https://haus.ch/zimmer" },
+          {
+            label: "Zitat – Anna Muster, Direktorin",
+            value: "Wir kochen mit Gemüse vom Hof.",
+            source_url: null,
+          },
+        ],
+      },
+      [],
+    );
+    expect(p).toContain("Zitate aus dem Haus");
+    expect(p).toContain(
+      "- Anna Muster, Direktorin: «Wir kochen mit Gemüse vom Hof.» (Quelle: https://haus.ch)",
+    );
+    expect(p).toContain("- Zimmer: 42 (https://haus.ch/zimmer)");
+    expect(p).not.toContain("- Zitat – Anna Muster");
+    expect(pipelineLinks.istZitat({ label: "Zitate aus der Presse" })).toBe(false);
+  });
+
+  it("fehlen ohne hinterlegtes Zitat", () => {
+    const p = pipelineLinks.entwurfPrompt(
+      projekt,
+      { ...basis, fakten: [{ label: "Zimmer", value: "42", source_url: null }] },
+      [],
+    );
+    expect(p).not.toContain("Zitate aus dem Haus");
+  });
+
+  it("die Stufe Lektorat liegt zwischen Entwurf und Prüfung", () => {
+    expect([...pipelineLinks.STUFEN]).toEqual([
+      "brief",
+      "recherche",
+      "entwurf",
+      "lektorat",
+      "pruefen",
+      "wordpress",
+    ]);
+  });
+});

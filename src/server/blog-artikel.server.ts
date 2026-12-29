@@ -28,6 +28,7 @@ import {
 } from "@/server/blog-pipeline.server";
 import { ezrRequest } from "@/server/ezyrank-wp.server";
 import { linkStand, pruefeInterneLinks } from "@/server/blog-links.server";
+import { pruefeStil, schweizerText, schweizerZeichen } from "@/server/blog-stil.server";
 
 const SB = supabaseAdmin as any;
 
@@ -260,9 +261,11 @@ export async function bearbeiteArtikel(
     );
   const sprache = project.language || "de-CH";
   const patch: Record<string, unknown> = {};
+  // Schweizer Schreibweise gilt für jede Änderung: «ss» und Anführungszeichen «…».
+  const ch = (t: string) => schweizerText(schweiz(t, sprache), sprache);
   for (const k of ["title", "seo_title", "meta_description", "excerpt"] as const)
-    if (eingabe[k] !== undefined && schweiz(eingabe[k]!, sprache) !== (article[k] ?? ""))
-      patch[k] = schweiz(eingabe[k]!, sprache);
+    if (eingabe[k] !== undefined && ch(eingabe[k]!) !== (article[k] ?? ""))
+      patch[k] = ch(eingabe[k]!);
 
   let job = article.job ?? {};
   let neuerText: string | null = null;
@@ -270,11 +273,14 @@ export async function bearbeiteArtikel(
     // Solange Behauptungen offen sind, hängt der Text an den Markierungen.
     if (article.status === "faktencheck")
       return fehler(409, "Den Text bitte erst nach dem Faktencheck bearbeiten");
-    const html = bereinigeLinks(schweiz(saeubereEditorHtml(eingabe.content_html), sprache), {
-      eigen: project.domain,
-      gesperrt: job?.brief?.gesperrt ?? [],
-      erreichbar: () => true,
-    }).html;
+    const html = bereinigeLinks(
+      schweizerZeichen(schweiz(saeubereEditorHtml(eingabe.content_html), sprache), sprache).html,
+      {
+        eigen: project.domain,
+        gesperrt: job?.brief?.gesperrt ?? [],
+        erreichbar: () => true,
+      },
+    ).html;
     if (woerter(loeseClaims(html)) < 30) return fehler(400, "Der Text ist zu kurz");
     if (html !== article.content_html) {
       neuerText = html;
@@ -285,6 +291,22 @@ export async function bearbeiteArtikel(
   }
   const felder = Object.keys(patch).filter((k) => k !== "word_count");
   if (!felder.length) return ok({ geaendert: [] });
+  // Stilprüfung auf den neuen Stand bringen, damit die Anzeige nicht veraltet.
+  if (job?.pruefung)
+    job = {
+      ...job,
+      pruefung: {
+        ...job.pruefung,
+        stil: pruefeStil({
+          html: loeseClaims(String(patch.content_html ?? article.content_html ?? "")),
+          sprache,
+          keyword: article.focus_keyword,
+          seoTitle: String(patch.seo_title ?? article.seo_title ?? ""),
+          meta: String(patch.meta_description ?? article.meta_description ?? ""),
+          modus: job?.modus ?? job?.brief?.modus,
+        }),
+      },
+    };
 
   const jetzt = new Date().toISOString();
   job = { ...job, bearbeitet: { at: jetzt, by: ctx.userId } };
