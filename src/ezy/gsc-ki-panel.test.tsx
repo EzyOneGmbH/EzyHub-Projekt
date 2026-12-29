@@ -149,3 +149,64 @@ describe("GscKiPanel mit Historie", () => {
     expect(screen.getByText(/Seiten aus dem Export/)).toBeTruthy();
   });
 });
+
+describe("GscKiPanel live aus der API", () => {
+  it("zeigt Live-Kennzeichnung, Vergleich je Seite und keinen Import-Knopf", async () => {
+    vi.mocked(authedFetch).mockResolvedValue(
+      new Response(
+        JSON.stringify({
+          ok: true,
+          quelle: "api",
+          property: "https://x.ch/",
+          historie: { von: "2026-08-27", bis: "2026-10-22", anzahl: 2 },
+          tage: [
+            { datum: "2026-08-27", imp: 40 },
+            { datum: "2026-10-22", imp: 60 },
+          ],
+          import: {
+            tabellen: { page: [{ key: "https://x.ch/a", imp: 50, impPrev: 20 }] },
+            startDate: "2026-09-26",
+            endDate: "2026-10-25",
+            compareStart: "2026-08-27",
+            compareEnd: "2026-09-25",
+            totalImp: 60,
+            totalImpPrev: 40,
+          },
+        }),
+      ),
+    );
+    render(
+      <GscKiPanel
+        clientId="k1"
+        S={S}
+        range={range}
+        compare={{ start: new Date("2026-08-27T00:00:00Z"), end: new Date("2026-09-25T00:00:00Z") }}
+        canUpload
+      />,
+    );
+    await waitFor(() => expect(screen.getByText(/Live aus der Search-Console-API/)).toBeTruthy());
+    expect(screen.getByText("60")).toBeTruthy();
+    expect(screen.getByText(/▲ 50 % ggü\. Vorperiode/)).toBeTruthy();
+    expect(screen.getByText("+150 %")).toBeTruthy();
+    expect(screen.queryByText(/importieren/)).toBeNull();
+    expect(screen.queryByText(/aus dem Export/)).toBeNull();
+  });
+
+  it("nennt dem Team den Grund, wenn der Live-Abruf scheitert", async () => {
+    vi.mocked(authedFetch).mockResolvedValue(
+      new Response(
+        JSON.stringify({
+          ok: true,
+          quelle: null,
+          property: "https://x.ch/",
+          apiFehler: "GSC HTTP 403",
+        }),
+      ),
+    );
+    render(<GscKiPanel clientId="k1" S={S} range={range} canUpload />);
+    await waitFor(() =>
+      expect(screen.getByText(/Live-Abruf fehlgeschlagen: GSC HTTP 403/)).toBeTruthy(),
+    );
+    expect(screen.getByText("CSV importieren")).toBeTruthy();
+  });
+});

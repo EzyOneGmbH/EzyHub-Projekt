@@ -1,6 +1,6 @@
 // Search Console «Generative KI» — Import des CSV-Exports (Volkan 26.10.2026).
-// Die Search-Console-API kennt fuer den KI-Bericht (KI-Übersichten + KI-Modus)
-// keinen Typ (getestet: aiOverview/aiMode/generativeAi/ai/… → 400). Daher:
+// Seit 12/2026 kommt der KI-Bericht live aus der API (src/server/gsc-ki.server.ts);
+// der Import bleibt als Rückfall:
 // in der Search Console «Exportieren → CSV herunterladen» (ZIP mit Seiten,
 // Ländern, Geräten, Diagramm, Filter) und hier einlesen. Rein, ohne DOM —
 // vitest-gedeckt.

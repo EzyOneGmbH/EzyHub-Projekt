@@ -80,6 +80,7 @@ export const GSC_REQUEST_FELDER = [
   "rowLimit",
   "startRow",
   "dataState",
+  "scope",
 ] as const;
 export type GscRequestFeld = (typeof GSC_REQUEST_FELDER)[number];
 
@@ -101,6 +102,9 @@ export type GscFilter = {
   }>;
   aggregationType?: "auto" | "byPage" | "byProperty" | "byNewsShowcasePanel";
   dataState?: "final" | "all";
+  /** Leistungsbereich: GENERATIVE_AI = nur KI-Übersichten + KI-Modus (Bericht
+   *  «Generative KI», in der API seit 12/2026). Ohne Angabe = Gesamtleistung. */
+  scope?: "OVERALL" | "GENERATIVE_AI";
 };
 
 export type GscRequest = {

@@ -4,26 +4,22 @@ import { z } from "zod";
 import { supabaseAdmin } from "@/integrations/supabase/client.server";
 import { getGoogleAccessToken } from "@/server/google-tokens.server";
 import { requireTeamRole } from "@/server/team-guard.server";
-import { gscRows, GSC_END_LAG_DAYS } from "@/server/gsc.server";
+import { GSC_END_LAG_DAYS } from "@/server/gsc.server";
+import { ladeKiLive } from "@/server/gsc-ki.server";
 import { zeitraum, zeitraumAusParams } from "@/lib/date-range";
 import { tageZwischen, tagesWerte } from "@/lib/gsc-ki-import";
 
 // Search Console «Generative KI» in EzyAI → Insights (Volkan 26.10.2026).
-// Die Search-Console-API hat (Stand 26.10.) KEINEN Typ fuer den KI-Bericht
-// (aiOverview/aiMode/generativeAi/ai/GENERATIVE_AI/… → 400 «Invalid value at
-// 'type'»). Deshalb zwei Wege:
-//  1) CSV-Import: Export aus der Search Console (ZIP/CSV) wird im Browser
-//     gelesen (src/lib/gsc-ki-import.ts) und hier gespeichert (gsc_ki_imports).
-//  2) Automatik: GET prueft (12 h gecacht) Kandidaten-Typen gegen die API.
-//     Kennt Google einen davon, kommen die Daten live aus der API — ohne Import.
+// Seit 12/2026 liefert die Search-Console-API den KI-Bericht über das Feld
+// «scope: GENERATIVE_AI» (nicht über «type», wie bis 22.12.2026 geprüft wurde).
+//  1) Live: Kunde mit GSC-Property → Seiten, Länder, Geräte und Tage aus der API.
+//  2) Rückfall CSV-Import (gsc_ki_imports / gsc_ki_tage): ohne Property oder
+//     wenn der API-Abruf scheitert (Grund in «apiFehler»).
 //
-// GET  ?client=<uuid>[&start&end|&days]  → { ok, quelle:"api"|"import"|null, … }
+// GET  ?client=<uuid>[&start&end|&days][&cmpStart&cmpEnd]
+//      → { ok, quelle:"api"|"import"|null, … }
 // POST { client, import:{…}, dateiname }  (Team, ab member) → { ok, id }
 // Auth GET: eingeloggter User (RLS) ODER Bearer ADMIN_AUTOMATION_SECRET.
-
-const KANDIDATEN = ["generativeAi", "aiOverview", "aiOverviews", "aiMode", "generative_ai", "ai"];
-let apiCheck: { at: number; typ: string | null } | null = null;
-const CHECK_MS = 12 * 3_600_000;
 
 async function requireAccess(request: Request): Promise<{ userClient: any | null } | Response> {
   const admin = process.env.ADMIN_AUTOMATION_SECRET;
@@ -37,29 +33,6 @@ async function requireAccess(request: Request): Promise<{ userClient: any | null
   const { data } = await userClient.auth.getUser();
   if (!data.user) return Response.json({ ok: false, error: "Unauthorized" }, { status: 401 });
   return { userClient };
-}
-
-/** Kennt die API inzwischen einen KI-Typ? (12 h gecacht, je Isolate) */
-async function kiTypDerApi(site: string, token: string, start: string, end: string) {
-  if (apiCheck && Date.now() - apiCheck.at < CHECK_MS) return apiCheck.typ;
-  let gefunden: string | null = null;
-  for (const typ of KANDIDATEN) {
-    const r = await fetch(
-      `https://searchconsole.googleapis.com/webmasters/v3/sites/${encodeURIComponent(site)}/searchAnalytics/query`,
-      {
-        method: "POST",
-        headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json" },
-        body: JSON.stringify({ startDate: start, endDate: end, type: typ, rowLimit: 1 }),
-        signal: AbortSignal.timeout(10_000),
-      },
-    ).catch(() => null);
-    if (r?.ok) {
-      gefunden = typ;
-      break;
-    }
-  }
-  apiCheck = { at: Date.now(), typ: gefunden };
-  return gefunden;
 }
 
 const Zeile = z.object({
@@ -116,7 +89,7 @@ export const Route = createFileRoute("/api/admin/gsc-ki")({
         const vergleich =
           iso("cmpStart") && iso("cmpEnd") ? { von: iso("cmpStart")!, bis: iso("cmpEnd")! } : null;
 
-        // 1) Automatik: API, sobald Google den KI-Typ anbietet
+        // 1) Live aus der API (scope GENERATIVE_AI)
         let zr;
         try {
           const zr0 = zeitraumAusParams(u.searchParams, { defaultDays: 28, maxDays: 490 });
@@ -132,73 +105,17 @@ export const Route = createFileRoute("/api/admin/gsc-ki")({
           try {
             const token = (await getGoogleAccessToken(clientId)).accessToken;
             const site = String(client.gsc_property);
-            const typ = await kiTypDerApi(site, token, zr.startDate, zr.endDate);
-            if (typ) {
-              const basis = {
-                site,
-                accessToken: token,
-                startDate: zr.startDate,
-                endDate: zr.endDate,
-                filter: { type: typ } as any,
-                timeoutMs: 30_000,
-              };
-              const tab = async (dim: string, limit: number) =>
-                (await gscRows({ ...basis, dimensions: [dim], rowLimit: limit })).rows.map(
-                  (r: any) => ({
-                    key: String(r.keys?.[0] ?? ""),
-                    imp: Number(r.impressions || 0),
-                    impPrev: null,
-                  }),
-                );
-              const [page, country, device, date, dateV] = await Promise.all([
-                tab("page", 1000),
-                tab("country", 250),
-                tab("device", 10),
-                tab("date", 500),
-                vergleich
-                  ? gscRows({
-                      ...basis,
-                      startDate: vergleich.von,
-                      endDate: vergleich.bis,
-                      dimensions: ["date"],
-                      rowLimit: 500,
-                    })
-                      .then((r) =>
-                        r.rows.map((x: any) => ({
-                          datum: String(x.keys?.[0] ?? ""),
-                          imp: Number(x.impressions || 0),
-                        })),
-                      )
-                      .catch(() => [])
-                  : Promise.resolve([] as Array<{ datum: string; imp: number }>),
-              ]);
-              date.sort((a, b) => a.key.localeCompare(b.key));
-              const tage = [...date.map((z0) => ({ datum: z0.key, imp: z0.imp })), ...dateV].sort(
-                (a, b) => a.datum.localeCompare(b.datum),
-              );
-              return Response.json(
-                {
-                  ok: true,
-                  quelle: "api",
-                  apiTyp: typ,
-                  tage,
-                  historie: tage.length
-                    ? { von: tage[0].datum, bis: tage[tage.length - 1].datum, anzahl: tage.length }
-                    : null,
-                  import: {
-                    tabellen: { page, country, device, date },
-                    startDate: zr.startDate,
-                    endDate: zr.endDate,
-                    compareStart: null,
-                    compareEnd: null,
-                    totalImp: date.reduce((s, z0) => s + z0.imp, 0),
-                    totalImpPrev: null,
-                  },
-                  property: site,
-                },
-                { headers: { "Cache-Control": "no-store" } },
-              );
-            }
+            const live = await ladeKiLive({
+              site,
+              accessToken: token,
+              startDate: zr.startDate,
+              endDate: zr.endDate,
+              vergleich,
+            });
+            return Response.json(
+              { ok: true, quelle: "api", property: site, ...live },
+              { headers: { "Cache-Control": "no-store" } },
+            );
           } catch (e) {
             apiFehler = e instanceof Error ? e.message.slice(0, 200) : String(e);
           }
@@ -294,6 +211,7 @@ export const Route = createFileRoute("/api/admin/gsc-ki")({
             ok: true,
             quelle: null,
             property: client.gsc_property || null,
+            apiFehler,
             tabelleFehlt: /gsc_ki_imports|schema cache|42P01/i.test(
               `${error.message} ${error.code}`,
             ),
